@@ -40,7 +40,7 @@ public partial class HomeView : UserControl
     private const double RecentTileWidth = HomeRecentWork.DefaultTileHeight;
     private const double RecentTileGap = 10.0;
     private const double RecentCardChromeHeight = 43.0;
-    private const double RecentScrollSpeed = 46.0; // DIP / 秒
+    private const double RecentScrollSpeed = 32.0; // DIP / 秒
 
     public HomeView()
     {

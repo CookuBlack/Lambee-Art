@@ -152,6 +152,21 @@ public static class InpaintImageProcessor
         return (png, image);
     }
 
+    /// <summary>缩放到指定像素尺寸（结构控制画布对齐用）。</summary>
+    public static (byte[] PngBytes, BitmapImage Image) ResizeTo(BitmapSource source, int targetWidth, int targetHeight)
+    {
+        targetWidth = Math.Max(16, targetWidth);
+        targetHeight = Math.Max(16, targetHeight);
+        var (bgra, width, height) = ToBgra32(source);
+        if (width == targetWidth && height == targetHeight)
+            return Resize(source, 1.0);
+        var resized = ResizeBgra(bgra, width, height, 0, 0, width, height, targetWidth, targetHeight);
+        var png = EncodePng(resized, targetWidth, targetHeight);
+        var image = ImageLoader.FromBytes(png)
+                    ?? throw new InvalidOperationException("缩放图像解码失败");
+        return (png, image);
+    }
+
     private static (int X0, int Y0, int X1, int Y1)? FindMaskBounds(byte[] mask, int width, int height)
     {
         int minX = width, minY = height, maxX = -1, maxY = -1;

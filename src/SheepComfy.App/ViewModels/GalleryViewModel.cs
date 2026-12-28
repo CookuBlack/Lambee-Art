@@ -95,6 +95,9 @@ public sealed class GalleryViewModel : ViewModelBase
     private readonly DispatcherTimer _searchTimer;
     private readonly DispatcherTimer _settingsSaveTimer;
     private readonly DispatcherTimer _copyTimer;
+    private readonly HashSet<string> _batchSelectedKeys = new(StringComparer.OrdinalIgnoreCase);
+    private bool _isBatchMode;
+    private string? _preBatchSelectedKey;
 
     public GalleryTileCollection Items { get; } = new();
     public ObservableCollection<string> PluginFilters { get; } = new();
@@ -409,6 +412,7 @@ public sealed class GalleryViewModel : ViewModelBase
             OnPropertyChanged(nameof(CardImageStretch));
             OnPropertyChanged(nameof(CardMinHeight));
             OnPropertyChanged(nameof(CardMaxHeight));
+            if (IsCanvas && _isBatchMode) ExitBatchMode(restoreSelection: false);
             // 画布模式不显示文件夹卡片，切换时重新构建当前列表
             RebuildView();
             OnPropertyChanged(nameof(ShowListBox));
@@ -574,6 +578,171 @@ public sealed class GalleryViewModel : ViewModelBase
 
     public bool HasSelection => _selected is not null;
 
+    // ===== 批量管理 =====
+
+    public bool IsBatchMode => _isBatchMode;
+    public int BatchSelectedCount => _batchSelectedKeys.Count;
+    public bool HasBatchSelection => _batchSelectedKeys.Count > 0;
+    public bool CanBatchDelete => _isBatchMode && _batchSelectedKeys.Count > 0;
+    public string BatchSelectionText => Loc.F("已选择 {0} 张", _batchSelectedKeys.Count);
+    public string BatchDeleteText => Loc.F("删除所选（{0}）", _batchSelectedKeys.Count);
+    public string BatchSelectAllText => Loc.T(BatchAllVisibleSelected ? "取消全选" : "全选当前");
+    public string BatchModeButtonText => Loc.T(_isBatchMode ? "完成" : "批量管理");
+
+    private bool BatchAllVisibleSelected
+    {
+        get
+        {
+            var visible = Items.OfType<GalleryPosterViewModel>().ToList();
+            return visible.Count > 0 && visible.All(p => _batchSelectedKeys.Contains(p.Key));
+        }
+    }
+
+    private void ToggleBatchMode()
+    {
+        if (_isBatchMode) ExitBatchMode(restoreSelection: true);
+        else EnterBatchMode();
+    }
+
+    private void EnterBatchMode()
+    {
+        if (_isBatchMode) return;
+        _isBatchMode = true;
+        _preBatchSelectedKey = Selected?.Key;
+        _batchSelectedKeys.Clear();
+        foreach (var poster in _posters.Values) poster.IsBatchSelected = false;
+        Selected = null;
+        RaiseBatchStateChanged();
+    }
+
+    private void ExitBatchMode(bool restoreSelection)
+    {
+        if (!_isBatchMode) return;
+        _isBatchMode = false;
+        _batchSelectedKeys.Clear();
+        foreach (var poster in _posters.Values)
+            if (poster.IsBatchSelected) poster.IsBatchSelected = false;
+        if (restoreSelection && Selected is null)
+        {
+            var images = Items.OfType<GalleryPosterViewModel>().ToList();
+            Selected = _preBatchSelectedKey is not null
+                ? images.FirstOrDefault(p => string.Equals(p.Key, _preBatchSelectedKey, StringComparison.OrdinalIgnoreCase)) ?? images.FirstOrDefault()
+                : images.FirstOrDefault();
+        }
+        _preBatchSelectedKey = null;
+        RaiseBatchStateChanged();
+    }
+
+    /// <summary>批量管理模式下点击卡片：切换勾选状态（由卡片点击事件调用）。</summary>
+    public void ToggleBatchSelection(GalleryPosterViewModel? poster)
+    {
+        if (!_isBatchMode || poster is null) return;
+        if (!_batchSelectedKeys.Remove(poster.Key)) _batchSelectedKeys.Add(poster.Key);
+        poster.IsBatchSelected = _batchSelectedKeys.Contains(poster.Key);
+        RaiseBatchStateChanged();
+    }
+
+    private void ToggleBatchSelectAll()
+    {
+        if (!_isBatchMode) return;
+        var visible = Items.OfType<GalleryPosterViewModel>().ToList();
+        if (visible.Count == 0) return;
+        var selectAll = !visible.All(p => _batchSelectedKeys.Contains(p.Key));
+        _batchSelectedKeys.Clear();
+        foreach (var poster in _posters.Values) poster.IsBatchSelected = false;
+        if (selectAll)
+        {
+            foreach (var poster in visible)
+            {
+                _batchSelectedKeys.Add(poster.Key);
+                poster.IsBatchSelected = true;
+            }
+        }
+        RaiseBatchStateChanged();
+    }
+
+    private void RaiseBatchStateChanged()
+    {
+        OnPropertyChanged(nameof(IsBatchMode));
+        OnPropertyChanged(nameof(BatchSelectedCount));
+        OnPropertyChanged(nameof(HasBatchSelection));
+        OnPropertyChanged(nameof(CanBatchDelete));
+        OnPropertyChanged(nameof(BatchSelectionText));
+        OnPropertyChanged(nameof(BatchDeleteText));
+        OnPropertyChanged(nameof(BatchSelectAllText));
+        OnPropertyChanged(nameof(BatchModeButtonText));
+        (ToggleBatchModeCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (BatchSelectAllCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (BatchDeleteCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (ExitBatchModeCommand as RelayCommand)?.RaiseCanExecuteChanged();
+    }
+
+    private bool ConfirmBatchDelete(IReadOnlyList<GalleryPosterViewModel> targets)
+    {
+        var external = targets.Count(p => !p.Item.IsAppGallery);
+        var message = external > 0
+            ? Loc.F("将选中的 {0} 张图片移入回收站，其中 {1} 张位于外部文件夹（会从原目录移走）。\n可在「设置 › 回收站」中恢复，最长保留 30 天。", targets.Count, external)
+            : Loc.F("将选中的 {0} 张图片移入回收站。\n可在「设置 › 回收站」中恢复，最长保留 30 天。", targets.Count);
+        return Views.ConfirmDialog.Show(Loc.T("移入回收站"), message, Loc.T("移入回收站"), Loc.T("取消"));
+    }
+
+    private void BatchDelete()
+    {
+        if (!_isBatchMode || _batchSelectedKeys.Count == 0) return;
+        var targets = Items.OfType<GalleryPosterViewModel>()
+            .Where(p => _batchSelectedKeys.Contains(p.Key))
+            .ToList();
+        if (targets.Count == 0) return;
+        if (!ConfirmBatchDelete(targets)) return;
+
+        var removedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var failed = 0;
+        _suppressLocalChangeEvents = true;
+        try
+        {
+            foreach (var poster in targets)
+            {
+                bool ok;
+                try { ok = _services.Gallery.Remove(poster.Item); }
+                catch { ok = false; }
+                if (ok)
+                {
+                    removedKeys.Add(poster.Key);
+                    _all.RemoveAll(i => string.Equals(i.Key, poster.Key, StringComparison.OrdinalIgnoreCase));
+                    _posters.Remove(poster.Key);
+                }
+                else
+                {
+                    failed++;
+                }
+            }
+        }
+        finally
+        {
+            _suppressLocalChangeEvents = false;
+        }
+
+        _batchSelectedKeys.Clear();
+        foreach (var poster in targets) poster.IsBatchSelected = false;
+        if (removedKeys.Count > 0)
+        {
+            CleanupCaches();
+            _dirty = false;
+            _isBatchMode = false;
+            RaiseBatchStateChanged();
+            RebuildView();
+            var toast = failed > 0
+                ? Loc.F("已将 {0} 张移入回收站，{1} 张失败（文件可能正被占用）", removedKeys.Count, failed)
+                : Loc.F("已将 {0} 张图片移入回收站，可在设置中恢复", removedKeys.Count);
+            _toast(toast);
+        }
+        else
+        {
+            RaiseBatchStateChanged();
+            _toast(Loc.T("移入回收站失败：图片文件可能正被占用，请关闭占用程序后重试"));
+        }
+    }
+
     private BitmapImage? _preview;
     public BitmapImage? Preview
     {
@@ -708,6 +877,10 @@ public sealed class GalleryViewModel : ViewModelBase
     public ICommand ClearFileNameFilterCommand { get; }
     public ICommand AddTagCommand { get; }
     public ICommand RemoveTagCommand { get; }
+    public ICommand ToggleBatchModeCommand { get; }
+    public ICommand BatchSelectAllCommand { get; }
+    public ICommand BatchDeleteCommand { get; }
+    public ICommand ExitBatchModeCommand { get; }
 
     public GalleryViewModel(AppServices services, Action<string> navigate, Action<string> toast, ImageCompareViewModel compare)
     {
@@ -785,6 +958,10 @@ public sealed class GalleryViewModel : ViewModelBase
         ClearFileNameFilterCommand = new RelayCommand(_ => FileNameFilter = string.Empty);
         AddTagCommand = new RelayCommand(_ => AddTagFromInput());
         RemoveTagCommand = new RelayCommand(o => RemoveTag(o as string));
+        ToggleBatchModeCommand = new RelayCommand(_ => ToggleBatchMode(), _ => ShowListBox || _isBatchMode);
+        BatchSelectAllCommand = new RelayCommand(_ => ToggleBatchSelectAll(), _ => _isBatchMode && HasItems);
+        BatchDeleteCommand = new RelayCommand(_ => BatchDelete(), _ => CanBatchDelete);
+        ExitBatchModeCommand = new RelayCommand(_ => ExitBatchMode(restoreSelection: true), _ => _isBatchMode);
 
         InitializeSources();
         _services.Gallery.Changed += (_, _) =>
@@ -1489,13 +1666,26 @@ public sealed class GalleryViewModel : ViewModelBase
 
         tiles.AddRange(imageList);
 
+        if (_isBatchMode)
+        {
+            // 搜索 / 筛选 / 排序变化后只保留当前可见图片的勾选，避免误删被筛掉的图片
+            var visibleKeys = imageList.Select(p => p.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            _batchSelectedKeys.RemoveWhere(k => !visibleKeys.Contains(k));
+            foreach (var poster in imageList)
+            {
+                var selected = _batchSelectedKeys.Contains(poster.Key);
+                if (poster.IsBatchSelected != selected) poster.IsBatchSelected = selected;
+            }
+        }
+
         SyncItemCollection(tiles);
 
-        // 恢复选中项：优先保持原选中，否则选中当前第一张图片（文件夹卡片不参与详情选中）
+        // 恢复选中项：优先保持原选中，否则选中当前第一张图片（批量管理时保持无详情选中）
         var restore = previousKey is not null
             ? imageList.FirstOrDefault(p => string.Equals(p.Key, previousKey, StringComparison.OrdinalIgnoreCase))
             : null;
-        Selected = restore ?? imageList.FirstOrDefault();
+        Selected = _isBatchMode ? null : restore ?? imageList.FirstOrDefault();
+        if (_isBatchMode) RaiseBatchStateChanged();
 
         NotifyListStateChanged();
 
@@ -2037,7 +2227,12 @@ public sealed class GalleryViewModel : ViewModelBase
         OnPropertyChanged(nameof(EmptyTitle));
         OnPropertyChanged(nameof(EmptyHint));
         OnPropertyChanged(nameof(HasActiveFilter));
+        OnPropertyChanged(nameof(BatchSelectAllText));
         (ClearFiltersCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (ToggleBatchModeCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (BatchSelectAllCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (BatchDeleteCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (ExitBatchModeCommand as RelayCommand)?.RaiseCanExecuteChanged();
     }
 
     private void RefreshCurrentScopeSilently()

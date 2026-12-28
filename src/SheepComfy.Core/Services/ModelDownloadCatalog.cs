@@ -49,17 +49,42 @@ public static class ModelDownloadCatalog
 
     private static string Ms(string repo, string path) => $"{ModelScope}/{repo}/resolve/master/{path}";
     private static string Mirror(string repo, string path) => $"{HfMirror}/{repo}/resolve/main/{path}";
-    private static string MirrorRepo(string repo) => $"{HfMirror}/{repo}/tree/main";
+    private static string MirrorRepo(string repo) => $"{HfMirror}/{repo}";
     private static string MsRepo(string repo) => $"{ModelScope}/{repo}";
 
-    private static ModelDownloadLink L(string label, string url, string kind = "mirror") => new(label, url, kind);
+    // hf-mirror 不支持 /tree/main 目录页（会返回 403），仓库页直接使用根路径；原站地址统一改写为镜像地址。
+    private static ModelDownloadLink L(string label, string url, string kind = "mirror")
+    {
+        if (url.StartsWith("https://huggingface.co/", StringComparison.OrdinalIgnoreCase))
+        {
+            url = HfMirror + url["https://huggingface.co".Length..];
+            if (kind == "huggingface") kind = "mirror";
+            if (label.StartsWith("HF 原站", StringComparison.Ordinal)) label = "HF 镜像";
+        }
+        return new(label, url, kind);
+    }
 
     private const string KreaRepo = "Comfy-Org/Krea-2";
     private static IReadOnlyList<ModelDownloadLink> KreaLinks(string folder, string fileName) => new[]
     {
-        L("HF 镜像", Mirror(KreaRepo, $"{folder}/{fileName}")),
-        L("HF 原站", $"https://huggingface.co/{KreaRepo}/resolve/main/{folder}/{fileName}", "huggingface")
+        L("HF 镜像（推荐）", Mirror(KreaRepo, $"{folder}/{fileName}")),
+        L("ModelScope 官方", Ms(KreaRepo, $"{folder}/{fileName}"), "modelscope")
     };
+
+    private static IReadOnlyList<ModelDownloadGroup> DeduplicateLinks(IReadOnlyList<ModelDownloadGroup> groups) =>
+        groups.Select(g => g with
+        {
+            Slots = g.Slots.Select(s => s with
+            {
+                Options = s.Options.Select(o => o with
+                {
+                    Links = o.Links
+                        .GroupBy(l => l.Url, StringComparer.OrdinalIgnoreCase)
+                        .Select(x => x.First())
+                        .ToList()
+                }).ToList()
+            }).ToList()
+        }).ToList();
 
     private static string[] Paths(string folder, string fileName) => folder switch
     {
@@ -69,7 +94,7 @@ public static class ModelDownloadCatalog
     };
 
     public static IReadOnlyList<ModelDownloadGroup> All { get; } =
-        BuildAll().OrderBy(g => string.Equals(g.Id, "loras", StringComparison.OrdinalIgnoreCase) ? 0 : 1).ToList();
+        DeduplicateLinks(BuildAll().OrderBy(g => string.Equals(g.Id, "loras", StringComparison.OrdinalIgnoreCase) ? 0 : 1).ToList());
 
     public static ModelDownloadGroup? Find(string id) =>
         All.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
@@ -671,7 +696,7 @@ public static class ModelDownloadCatalog
             }),
 
         new("ideogram46", "Ideogram 4.6（文生图 / 图像编辑 · Magic Prompt）",
-            "主模型、文本编码器各「任选 1 个版本」，再配 Magic Prompt LoRA 与 FLUX.2 VAE 即可。INT8 套装约 20.1 GB，适合 24 GB 显存；BF16 更高精度但更占显存。权重仓库需先在 Hugging Face 登录并同意 Ideogram 4.6 Non-Commercial 许可。主模型放 diffusion_models，文本编码器放 text_encoders，LoRA 放 loras，VAE 放 vae。",
+            "主模型、文本编码器各「任选 1 个版本」，再配 Magic Prompt LoRA 与 FLUX.2 VAE 即可。INT8 套装约 20.1 GB，适合 24 GB 显存；BF16 更高精度但更占显存。权重采用 Ideogram 4.6 Non-Commercial 许可（禁止商用）；已提供国内可直连的 ModelScope 镜像，无需登录即可下载。主模型放 diffusion_models，文本编码器放 text_encoders，LoRA 放 loras，VAE 放 vae。",
             new List<ModelDownloadSlot>
             {
                 new("主模型", "任选 1 个版本；推荐 INT8 ConvRot（当前工作流默认），显存充足可选 BF16",
@@ -680,8 +705,8 @@ public static class ModelDownloadCatalog
                         new("INT8 ConvRot", "9.59 GB · 24 GB 显存推荐", "ideogram_4.6_int8_convrot.safetensors", "9.59 GB", "diffusion_models",
                             new[]
                             {
-                                L("HF 原站（需同意许可）", "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/diffusion_models/ideogram_4.6_int8_convrot.safetensors", "huggingface"),
-                                L("HF 仓库页面", "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy", "huggingface")
+                                L("ModelScope 镜像（推荐）", Ms("ideogram-ai/Ideogram-4.6-dev-Comfy", "diffusion_models/ideogram_4.6_int8_convrot.safetensors"), "modelscope"),
+                                L("ModelScope 仓库", MsRepo("ideogram-ai/Ideogram-4.6-dev-Comfy"), "modelscope")
                             },
                             new[]
                             {
@@ -691,8 +716,8 @@ public static class ModelDownloadCatalog
                         new("BF16 原版", "18.6 GB · 高显存 / 高精度", "ideogram_4.6_bf16.safetensors", "18.6 GB", "diffusion_models",
                             new[]
                             {
-                                L("HF 原站（需同意许可）", "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/diffusion_models/ideogram_4.6_bf16.safetensors", "huggingface"),
-                                L("HF 仓库页面", "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy", "huggingface")
+                                L("ModelScope 镜像（推荐）", Ms("ideogram-ai/Ideogram-4.6-dev-Comfy", "diffusion_models/ideogram_4.6_bf16.safetensors"), "modelscope"),
+                                L("ModelScope 仓库", MsRepo("ideogram-ai/Ideogram-4.6-dev-Comfy"), "modelscope")
                             },
                             new[]
                             {
@@ -706,7 +731,7 @@ public static class ModelDownloadCatalog
                         new("Qwen3-VL 8B INT8 ConvRot", "9.35 GB · 24 GB 显存推荐", "qwen3vl_8b_int8_convrot.safetensors", "9.35 GB", "text_encoders",
                             new[]
                             {
-                                L("HF 原站（需同意许可）", "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors", "huggingface"),
+                                L("ModelScope 镜像（推荐）", Ms("ideogram-ai/Ideogram-4.6-dev-Comfy", "text_encoders/qwen3vl_8b_int8_convrot.safetensors"), "modelscope"),
                                 L("Comfy-Org 仓库", MirrorRepo("Comfy-Org/Qwen3-VL"))
                             },
                             new[]
@@ -717,7 +742,7 @@ public static class ModelDownloadCatalog
                         new("Qwen3-VL 8B BF16 原版", "17.5 GB · 高精度", "qwen3vl_8b_bf16.safetensors", "17.5 GB", "text_encoders",
                             new[]
                             {
-                                L("HF 原站（需同意许可）", "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/text_encoders/qwen3vl_8b_bf16.safetensors", "huggingface"),
+                                L("ModelScope 镜像（推荐）", Ms("ideogram-ai/Ideogram-4.6-dev-Comfy", "text_encoders/qwen3vl_8b_bf16.safetensors"), "modelscope"),
                                 L("Comfy-Org 仓库", MirrorRepo("Comfy-Org/Qwen3-VL"))
                             },
                             new[]
@@ -732,8 +757,8 @@ public static class ModelDownloadCatalog
                         new("Ideogram 4.6 Magic Prompt LoRA", "0.84 GB · BF16", "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors", "0.84 GB", "loras",
                             new[]
                             {
-                                L("HF 原站（需同意许可）", "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors", "huggingface"),
-                                L("HF 仓库页面", "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy", "huggingface")
+                                L("ModelScope 镜像（推荐）", Ms("ideogram-ai/Ideogram-4.6-dev-Comfy", "loras/qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors"), "modelscope"),
+                                L("ModelScope 仓库", MsRepo("ideogram-ai/Ideogram-4.6-dev-Comfy"), "modelscope")
                             },
                             new[]
                             {
@@ -746,7 +771,7 @@ public static class ModelDownloadCatalog
                         new("FLUX.2 VAE", "0.34 GB · 与 Ideogram 4.0 共用", "flux2-vae.safetensors", "0.34 GB", "vae",
                             new[]
                             {
-                                L("HF 原站（需同意许可）", "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev-Comfy/resolve/main/vae/flux2-vae.safetensors", "huggingface"),
+                                L("ModelScope 镜像（推荐）", Ms("ideogram-ai/Ideogram-4.6-dev-Comfy", "vae/flux2-vae.safetensors"), "modelscope"),
                                 L("Comfy-Org Ideogram-4 仓库", MirrorRepo("Comfy-Org/Ideogram-4"))
                             },
                             new[]
@@ -757,14 +782,20 @@ public static class ModelDownloadCatalog
             }),
 
         new("krea2", "Krea 2（文生图 / 图生图 · Turbo / RAW · 多 LoRA）",
-            "主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；支持文生图与图生图（参考图重绘）。Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，LoRA 放 loras（可叠加多个，官方风格 LoRA 会自动追加触发词）。INT8 Turbo 套装约 17.7 GB。",
+            "主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；支持文生图与图生图（参考图重绘）。Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，LoRA 放 loras（可叠加多个，官方风格 LoRA 会自动追加触发词）。INT8 Turbo 套装约 17.7 GB，社区 INT8 ConvRot Compact+ 约 8.9 GB。",
             new List<ModelDownloadSlot>
             {
-                new("主模型", "任选 1 个版本；推荐 Turbo INT8 ConvRot（当前工作流默认，12.57 GB），显存有限可选 NVFP4，需要非蒸馏原版或高精度可选 RAW / BF16",
+                new("主模型", "任选 1 个版本；推荐 Turbo INT8 ConvRot（当前工作流默认，12.57 GB），显存有限可选约 9 GB 的 INT8 ConvRot Compact+ 或 NVFP4，需要非蒸馏原版或高精度可选 RAW / BF16",
                     new List<ModelDownloadItem>
                     {
                         new("Turbo INT8 ConvRot", "12.57 GB · Turbo 默认，8 步 · CFG 1.0", "krea2_turbo_int8_convrot.safetensors", "12.57 GB", "diffusion_models",
                             KreaLinks("diffusion_models", "krea2_turbo_int8_convrot.safetensors"), null, "Turbo 推荐"),
+                        new("Turbo INT8 ConvRot Compact+（约 9 GB）", "8.90 GB · 社区 INT8 / ConvRot 混合量化，画质接近 BF16，需较新的 ComfyUI（comfy-kitchen）", "krea2_turbo-int-compact_plus.safetensors", "8.90 GB", "diffusion_models",
+                            new[]
+                            {
+                                L("HF 镜像（推荐）", "https://hf-mirror.com/NekoPatsu/Krea-2-Dynamic-Quant/resolve/main/krea2_turbo-int-compact_plus.safetensors"),
+                                L("HF 社区仓库", "https://hf-mirror.com/NekoPatsu/Krea-2-Dynamic-Quant")
+                            }, null, "约 9GB 低显存"),
                         new("Turbo NVFP4", "7.15 GB · 体积最小，适合显存有限", "krea2_turbo_nvfp4.safetensors", "7.15 GB", "diffusion_models",
                             KreaLinks("diffusion_models", "krea2_turbo_nvfp4.safetensors"), null, "低显存"),
                         new("Turbo FP8 Scaled", "12.24 GB · Turbo 备选", "krea2_turbo_fp8_scaled.safetensors", "12.24 GB", "diffusion_models",

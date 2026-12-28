@@ -217,8 +217,8 @@ public static class LocalizationCatalog
             "Core components ready {0}/{1} · Pick one main model / encoder · SeedVR2 / Ideogram 4.6 / Krea 2 groups are lower in the list");
         A("暂无模型条目", "No model entries");
         A("未设置有效的模型目录，点击下方链接可手动下载", "No valid model folder set; use the links below to download manually");
-        A("每个分组中的「主模型」「文本编码器」等组件，只需在下面任选 1 个版本下载即可，不需要全部下载；带「推荐」标签的版本优先。第一组「必要 LoRA 下载」已置顶并默认展开；SeedVR2、Ideogram 4.6 与 Krea 2 分组包含对应主模型、文本编码器 / VAE 与 LoRA 的下载地址。提供 ModelScope / HuggingFace 镜像（hf-mirror.com）/ HF 原站链接（Ideogram 4.6 权重需先同意非商用许可），点击用浏览器打开，下载后放入对应子目录。",
-            "For each group, download only one version of the main model / text encoder below; versions tagged Recommended are preferred. The first group (Required LoRAs) is pinned open by default; SeedVR2, Ideogram 4.6 and Krea 2 groups include download links for their main model, encoder / VAE and LoRAs. ModelScope, HuggingFace mirror (hf-mirror.com) and official HF links are provided (Ideogram 4.6 weights require accepting a non-commercial license). Click a link to open it in your browser, then place the file in the matching subfolder.");
+        A("每个分组中的「主模型」「文本编码器」等组件，只需在下面任选 1 个版本下载即可，不需要全部下载；带「推荐」标签的版本优先。第一组「必要 LoRA 下载」已置顶并默认展开；SeedVR2、Ideogram 4.6 与 Krea 2 分组包含对应主模型、文本编码器 / VAE 与 LoRA 的下载地址。提供 ModelScope 与 HuggingFace 镜像（hf-mirror.com）链接，国内可直连（Ideogram 4.6 权重采用非商用许可），点击用浏览器打开，下载后放入对应子目录。",
+            "For each group, download only one version of the main model / text encoder below; versions tagged Recommended are preferred. The first group (Required LoRAs) is pinned open by default; SeedVR2, Ideogram 4.6 and Krea 2 groups include download links for their main model, encoder / VAE and LoRAs. ModelScope and HuggingFace mirror (hf-mirror.com) links are provided and reachable in mainland China (Ideogram 4.6 weights are non-commercial). Click a link to open it in your browser, then place the file in the matching subfolder.");
         A("展开或收起模型下载分组", "Expand or collapse the model download group");
         A("复制本组全部链接", "Copy all links in this group");
         A("点击展开 / 收起该工作流的模型下载链接", "Click to expand or collapse model download links for this workflow");
@@ -273,6 +273,24 @@ public static class LocalizationCatalog
         A("「{0}」\n将移入回收站。\n可在「设置 › 回收站」中恢复，最长保留 30 天。",
             "\"{0}\"\nMove to the recycle bin.\nYou can restore it in Settings › Recycle bin; items are kept for up to 30 days.");
         A("已移入回收站，可在设置中恢复", "Moved to the recycle bin; restore it in Settings");
+        A("批量管理", "Batch manage");
+        A("完成", "Done");
+        A("退出批量", "Exit batch");
+        A("已选择 {0} 张", "Selected {0}");
+        A("删除所选（{0}）", "Delete selected ({0})");
+        A("全选当前", "Select all");
+        A("取消全选", "Clear selection");
+        A("点击图片勾选 / 取消，支持跨滚动多选", "Click images to select / deselect; scroll to select across the gallery");
+        A("批量管理：点击图片勾选，支持全选与批量移入回收站（可在设置中恢复）",
+            "Batch manage: click images to select, select all and move to the recycle bin (restorable in Settings)");
+        A("将选中的 {0} 张图片移入回收站，其中 {1} 张位于外部文件夹（会从原目录移走）。\n可在「设置 › 回收站」中恢复，最长保留 30 天。",
+            "Move the {0} selected images to the recycle bin? {1} of them are in external folders and will be moved from their original folders.\nYou can restore them in Settings › Recycle bin; items are kept for up to 30 days.");
+        A("将选中的 {0} 张图片移入回收站。\n可在「设置 › 回收站」中恢复，最长保留 30 天。",
+            "Move the {0} selected images to the recycle bin?\nYou can restore them in Settings › Recycle bin; items are kept for up to 30 days.");
+        A("已将 {0} 张移入回收站，{1} 张失败（文件可能正被占用）",
+            "Moved {0} images to the recycle bin; {1} failed (files may be in use)");
+        A("已将 {0} 张图片移入回收站，可在设置中恢复",
+            "Moved {0} images to the recycle bin; restore them in Settings");
         A("移入回收站失败：图片文件可能正被占用，请关闭占用程序后重试",
             "Could not move to the recycle bin: the image may be in use. Close the program using it and try again.");
         A("图片文件已不存在：「{0}」", "The image file no longer exists: \"{0}\"");
@@ -773,6 +791,10 @@ public static class LocalizationCatalog
         A("v1.2 原版 BF16", "v1.2 Original BF16");
         A("官方主推 · 4.18 GB", "Official pick · 4.18 GB");
         A("ModelScope 官方", "ModelScope (official)");
+        A("ModelScope 镜像（推荐）", "ModelScope mirror (recommended)");
+        A("ModelScope 仓库", "ModelScope repository");
+        A("HF 镜像（推荐）", "HF mirror (recommended)");
+        A("HF 社区仓库", "HF community repository");
         A("推荐", "Recommended");
         A("低显存", "Low VRAM");
         A("HF 镜像", "HF mirror");
@@ -886,8 +908,8 @@ public static class LocalizationCatalog
         A("必需组件，3B / 7B 共用，仅 1 个版本；放 models/vae（别名 ema_vae_fp16.safetensors 为同一文件）", "Required component shared by 3B / 7B, single version; place in models/vae (alias ema_vae_fp16.safetensors is the same file)");
         A("0.5 GB · 所有检查点共用", "0.5 GB · shared by all checkpoints");
         A("Ideogram 4.6（文生图 / 图像编辑 · Magic Prompt）", "Ideogram 4.6 (Text to Image / Image Editing · Magic Prompt)");
-        A("主模型、文本编码器各「任选 1 个版本」，再配 Magic Prompt LoRA 与 FLUX.2 VAE 即可。INT8 套装约 20.1 GB，适合 24 GB 显存；BF16 更高精度但更占显存。权重仓库需先在 Hugging Face 登录并同意 Ideogram 4.6 Non-Commercial 许可。主模型放 diffusion_models，文本编码器放 text_encoders，LoRA 放 loras，VAE 放 vae。",
-            "Pick one version each of the main model and text encoder, plus Magic Prompt LoRA and FLUX.2 VAE. The INT8 bundle is about 20.1 GB for 24 GB VRAM; BF16 is more precise but uses more VRAM. Log in to Hugging Face and accept the Ideogram 4.6 Non-Commercial license first. Place the main model in diffusion_models, text encoder in text_encoders, LoRA in loras, VAE in vae.");
+        A("主模型、文本编码器各「任选 1 个版本」，再配 Magic Prompt LoRA 与 FLUX.2 VAE 即可。INT8 套装约 20.1 GB，适合 24 GB 显存；BF16 更高精度但更占显存。权重采用 Ideogram 4.6 Non-Commercial 许可（禁止商用）；已提供国内可直连的 ModelScope 镜像，无需登录即可下载。主模型放 diffusion_models，文本编码器放 text_encoders，LoRA 放 loras，VAE 放 vae。",
+            "Pick one version each of the main model and text encoder, plus Magic Prompt LoRA and FLUX.2 VAE. The INT8 bundle is about 20.1 GB for 24 GB VRAM; BF16 is more precise but uses more VRAM. The weights use the Ideogram 4.6 Non-Commercial license (commercial use prohibited). A reachable ModelScope mirror is provided in mainland China, no login required. Place the main model in diffusion_models, text encoder in text_encoders, LoRA in loras, VAE in vae.");
         A("9.59 GB · 24 GB 显存推荐", "9.59 GB · recommended for 24 GB VRAM");
         A("任选 1 个版本；推荐 INT8 ConvRot（当前工作流默认），显存充足可选 BF16", "Pick one version; INT8 ConvRot recommended (workflow default), BF16 with ample VRAM");
         A("任选 1 个版本；推荐 Qwen3-VL 8B INT8（当前工作流默认），显存充足可选 BF16", "Pick one version; Qwen3-VL 8B INT8 recommended (workflow default), BF16 with ample VRAM");
@@ -967,8 +989,14 @@ public static class LocalizationCatalog
 
         // ===== Krea 2 模型下载 =====
         A("Krea 2（文生图 / 图生图 · Turbo / RAW · 多 LoRA）", "Krea 2 (Text to Image / Image to Image · Turbo / RAW · Multi-LoRA)");
-        A("主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；支持文生图与图生图（参考图重绘）。Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，LoRA 放 loras（可叠加多个，官方风格 LoRA 会自动追加触发词）。INT8 Turbo 套装约 17.7 GB。",
-            "Pick one version each of the main model and text encoder, plus Qwen-Image VAE. Supports text-to-image and img2img (reference redraw). Turbo: 8 steps · CFG 1.0 (1024–2048 px per side). RAW: 52 steps · CFG 3.5 (≤ 1024 px per side). Place the main model in diffusion_models, text encoder in text_encoders, VAE in vae, and LoRAs in loras (stack multiple; official style LoRAs append trigger words automatically). INT8 Turbo bundle is about 17.7 GB.");
+        A("主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；支持文生图与图生图（参考图重绘）。Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，LoRA 放 loras（可叠加多个，官方风格 LoRA 会自动追加触发词）。INT8 Turbo 套装约 17.7 GB，社区 INT8 ConvRot Compact+ 约 8.9 GB。",
+            "Pick one version each of the main model and text encoder, plus Qwen-Image VAE. Supports text-to-image and img2img (reference redraw). Turbo: 8 steps · CFG 1.0 (1024–2048 px per side). RAW: 52 steps · CFG 3.5 (≤ 1024 px per side). Place the main model in diffusion_models, text encoder in text_encoders, VAE in vae, and LoRAs in loras (stack multiple; official style LoRAs append trigger words automatically). The INT8 Turbo set is about 17.7 GB; community INT8 ConvRot Compact+ is about 8.9 GB.");
+        A("Turbo INT8 ConvRot Compact+（约 9 GB）", "Turbo INT8 ConvRot Compact+ (~9 GB)");
+        A("8.90 GB · 社区 INT8 / ConvRot 混合量化，画质接近 BF16，需较新的 ComfyUI（comfy-kitchen）",
+            "8.90 GB · community mixed INT8 / ConvRot quantization, near-BF16 quality; requires a recent ComfyUI (comfy-kitchen)");
+        A("约 9GB 低显存", "~9GB low VRAM");
+        A("任选 1 个版本；推荐 Turbo INT8 ConvRot（当前工作流默认，12.57 GB），显存有限可选约 9 GB 的 INT8 ConvRot Compact+ 或 NVFP4，需要非蒸馏原版或高精度可选 RAW / BF16",
+            "Pick one version; Turbo INT8 ConvRot is the default (12.57 GB). For limited VRAM choose the ~9 GB INT8 ConvRot Compact+ or NVFP4; for the undistilled original or high precision choose RAW / BF16");
         A("Krea 2（文生图 · Turbo / RAW · 风格 LoRA）", "Krea 2 (Text to Image · Turbo / RAW · Style LoRA)");
         A("任选 1 个版本；推荐 Turbo INT8 ConvRot（当前工作流默认，12.57 GB），显存有限可选 NVFP4，需要非蒸馏原版或高精度可选 RAW / BF16",
             "Pick one version; Turbo INT8 ConvRot recommended (workflow default, 12.57 GB), NVFP4 for limited VRAM, or RAW / BF16 for original non-distilled or high precision");

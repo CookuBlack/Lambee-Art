@@ -211,6 +211,9 @@
                             <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
                                 <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding IsBatchSelected}" Value="True">
+                                <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </Border.Style>
@@ -226,6 +229,27 @@
                         <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource GalleryHoverOverlayTemplate}"
                                           HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                           IsHitTestVisible="False"/>
+                        <!-- 批量管理勾选圆点：未选中为空心，选中后填充主题色并显示对勾 -->
+                        <Border Width="28" Height="28" CornerRadius="14" Margin="10"
+                                HorizontalAlignment="Right" VerticalAlignment="Top"
+                                Visibility="{Binding DataContext.IsBatchMode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource OverlayBrush}"/>
+                                    <Setter Property="BorderBrush" Value="#E6FFFFFF"/>
+                                    <Setter Property="BorderThickness" Value="2"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsBatchSelected}" Value="True">
+                                            <Setter Property="Background" Value="{DynamicResource Accent}"/>
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="#FFFFFF"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding IsBatchSelected, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                        </Border>
                     </Grid>
                 </local:AspectRatioBox>
             </Border>
@@ -339,6 +363,7 @@
 
     <Grid Margin="20,14,62,16">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -683,13 +708,25 @@
                         Visibility="{Binding HasActiveFilter, Converter={StaticResource BoolToVisibilityConverter}}"/>
                 </StackPanel>
 
-                <!-- 幻灯片播放：与第一行右侧操作组同一边界对齐 -->
-                <Button Grid.Column="1" Width="34" Height="34" Margin="8,0,0,0" VerticalAlignment="Center"
-                        Style="{StaticResource IconButton}" Command="{Binding SlideshowCommand}"
-                        ToolTip="幻灯片播放（全屏 · 随机转场 · 随机播放时自动隐藏控制条）"
-                        AutomationProperties.Name="幻灯片播放">
-                    <TextBlock Text="&#xE786;" FontFamily="Segoe MDL2 Assets" FontSize="13"/>
-                </Button>
+                <!-- 批量管理 + 幻灯片播放：与第一行右侧操作组同一边界对齐 -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Height="34" Padding="11,0" FontSize="12" Margin="8,0,0,0"
+                            Style="{StaticResource SoftButton}" Command="{Binding ToggleBatchModeCommand}"
+                            Visibility="{Binding ShowListBox, Converter={StaticResource BoolToVisibilityConverter}}"
+                            ToolTip="批量管理：点击图片勾选，支持全选与批量移入回收站（可在设置中恢复）"
+                            AutomationProperties.Name="批量管理">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE762;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding BatchModeButtonText}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Width="34" Height="34" Margin="6,0,0,0" VerticalAlignment="Center"
+                            Style="{StaticResource IconButton}" Command="{Binding SlideshowCommand}"
+                            ToolTip="幻灯片播放（全屏 · 随机转场 · 随机播放时自动隐藏控制条）"
+                            AutomationProperties.Name="幻灯片播放">
+                        <TextBlock Text="&#xE786;" FontFamily="Segoe MDL2 Assets" FontSize="13"/>
+                    </Button>
+                </StackPanel>
             </Grid>
         </StackPanel>
 
@@ -734,8 +771,51 @@
             </ItemsControl>
         </StackPanel>
 
+        <!-- 批量操作栏：批量管理模式下显示 -->
+        <Border Grid.Row="2" Margin="0,0,0,10" Padding="12,8" CornerRadius="12"
+                Background="{DynamicResource PanelBackgroundAlt}"
+                BorderBrush="{DynamicResource Accent}" BorderThickness="1"
+                Visibility="{Binding IsBatchMode, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="28" Height="28" CornerRadius="8" Background="{DynamicResource Accent}">
+                        <TextBlock Text="&#xE762;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="#FFFFFF"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="批量管理" FontSize="12.5" FontWeight="SemiBold" Margin="8,0,0,0"
+                               Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                    <Border CornerRadius="9" Padding="8,3" Margin="10,0,0,0"
+                            Background="{DynamicResource InputBackground}"
+                            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
+                        <TextBlock Text="{Binding BatchSelectionText}" FontSize="11.5"
+                                   Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                    </Border>
+                    <TextBlock Text="点击图片勾选 / 取消，支持跨滚动多选" FontSize="11" Margin="10,0,0,0"
+                               Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Height="32" Padding="12,0" FontSize="11.5" Content="{Binding BatchSelectAllText}"
+                            Style="{StaticResource SoftButton}" Command="{Binding BatchSelectAllCommand}"/>
+                    <Button Height="32" Padding="12,0" FontSize="11.5" Margin="8,0,0,0"
+                            Style="{StaticResource SoftButton}" Command="{Binding BatchDeleteCommand}"
+                            IsEnabled="{Binding CanBatchDelete}" Foreground="{DynamicResource Error}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding BatchDeleteText}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Height="32" Padding="12,0" FontSize="11.5" Margin="8,0,0,0" Content="退出批量"
+                            Style="{StaticResource SoftButton}" Command="{Binding ExitBatchModeCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- 主体：图片区 + 详情区 -->
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>

@@ -393,12 +393,18 @@ public partial class GalleryView : UserControl
     private static T? FindVisualChild<T>(DependencyObject? root) where T : DependencyObject
         => FindVisualChild<T>(root, _ => true);
 
-    /// <summary>双击卡片打开全屏大图；单击仅由列表完成选中。</summary>
+    /// <summary>双击卡片打开全屏大图；单击仅由列表完成选中。批量管理模式下单击切换勾选。</summary>
     private void Item_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ClickCount != 2) return;
         if (DataContext is not GalleryViewModel vm) return;
         if ((sender as FrameworkElement)?.DataContext is not GalleryPosterViewModel item) return;
+        if (vm.IsBatchMode)
+        {
+            if (e.ClickCount == 1) vm.ToggleBatchSelection(item);
+            e.Handled = true;
+            return;
+        }
+        if (e.ClickCount != 2) return;
         vm.OpenViewerCommand.Execute(item);
         e.Handled = true;
     }
@@ -432,6 +438,11 @@ public partial class GalleryView : UserControl
     /// <summary>右键卡片：先选中该图片再弹出菜单，保证详情栏与菜单操作对象一致。</summary>
     private void Item_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (DataContext is GalleryViewModel batchVm && batchVm.IsBatchMode)
+        {
+            e.Handled = true;
+            return;
+        }
         if ((sender as FrameworkElement)?.DataContext is not GalleryPosterViewModel poster) return;
         _contextPoster = poster;
         if (DataContext is GalleryViewModel vm && !ReferenceEquals(vm.Selected, poster))

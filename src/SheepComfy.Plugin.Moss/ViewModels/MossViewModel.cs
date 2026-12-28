@@ -476,6 +476,7 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             {
                 OnPropertyChanged(nameof(AnimeQualityHint));
                 UpdateAnimeMemoryHint();
+                UpdateControlMemoryHint();
             }
         }
     }
@@ -492,6 +493,7 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
                 OnPropertyChanged(nameof(HiresTargetText));
                 OnPropertyChanged(nameof(AnimeQualityHint));
                 UpdateAnimeMemoryHint();
+                UpdateControlMemoryHint();
             }
         }
     }
@@ -926,6 +928,7 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             UpdateAnimeMemoryHint();
             OnPropertyChanged(nameof(AnimeQualityHint));
         }
+        if (ReferenceEquals(sender, ControlSize)) UpdateControlMemoryHint();
         if (ReferenceEquals(sender, LayoutSize))
         {
             SyncLayoutCanvasSize();
@@ -1064,6 +1067,7 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         AnimeSize.SetSourceSize(width, height, adaptMegapixels: false);
         ControlSize.SetSourceSize(width, height, adaptMegapixels: false);
         UpdateAnimeMemoryHint();
+        UpdateControlMemoryHint();
     }
 
     // ===== 动漫转真人：参考条件显存估算与生成画布 =====
@@ -1096,6 +1100,43 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         var h = ImageSizeMath.Align16(Math.Sqrt(Math.Max(genArea, 0.0) / aspect), ImageSizeMath.MinDimension, targetHeight);
         var w = ImageSizeMath.Align16(h * aspect, ImageSizeMath.MinDimension, targetWidth);
         return (w, h);
+    }
+
+    /// <summary>
+    /// 结构控制的真实采样画布：按所选输出尺寸 × 输入缩放等比缩小（最低 0.35），
+    /// 控制图、预处理和 latent 都使用该尺寸，采样 token 与显存随缩放平方下降；
+    /// 未开启二次采样时，解码后由末端 Lanczos 放大到所选输出尺寸。
+    /// 早期版本只缩小上传图，随后又缩放回输出尺寸，采样开销并未降低。
+    /// </summary>
+    private const double ControlInputScaleFloor = 0.35;
+
+    private static (int Width, int Height) ResolveControlGenerationSize(int targetWidth, int targetHeight, double inputScale)
+    {
+        targetWidth = ImageSizeMath.Align16(targetWidth);
+        targetHeight = ImageSizeMath.Align16(targetHeight);
+        var scale = Math.Clamp(inputScale, ControlInputScaleFloor, 1.0);
+        var w = ImageSizeMath.Align16((int)Math.Round(targetWidth * scale), ImageSizeMath.MinDimension, targetWidth);
+        var h = ImageSizeMath.Align16((int)Math.Round(targetHeight * scale), ImageSizeMath.MinDimension, targetHeight);
+        return (w, h);
+    }
+
+    private void UpdateControlMemoryHint()
+    {
+        var (outW, outH) = ControlSize.ResolveSize();
+        var (genW, genH) = ResolveControlGenerationSize(outW, outH, ControlSize.InputScale);
+        if (EnableHiresFix)
+        {
+            var factor = Math.Clamp(HiresScale, 1.0, 2.0);
+            var (finalW, finalH) = (Align16((int)Math.Round(outW * factor)), Align16((int)Math.Round(outH * factor)));
+            ControlSize.InputSizeTextOverride = $"{genW} × {genH} px → {finalW} × {finalH} px";
+        }
+        else
+        {
+            ControlSize.InputSizeTextOverride = $"{genW} × {genH} px → {outW} × {outH} px";
+        }
+        var percent = Math.Round((double)genW * genH / Math.Max(1, outW * outH) * 100);
+        ControlSize.ExtraHint =
+            $"采样画布随缩放等比减小（最低 0.35）：当前像素量约为输出的 {percent:0}%，采样更快、显存更低；成品会放大到所选输出尺寸";
     }
 
     private void UpdateAnimeMemoryHint()
@@ -1828,6 +1869,7 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         LoadDefaultsFromWorkflow();
         LoadParameters();
         UpdateAnimeMemoryHint();
+        UpdateControlMemoryHint();
         Layout.RefreshJson();
 
         _jobRunner = new QueuedJobRunner(context.Queue, context.PluginId, "\uE790", () => IsGenerating, CancelGenerateAsync);
@@ -2713,6 +2755,8 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         double inputScale = 1.0;
         int outputWidth = 1024;
         int outputHeight = 1024;
+        int controlGenWidth = 1024;
+        int controlGenHeight = 1024;
         bool controlHiresEnabled = false;
         double controlHiresScale = 1.5, controlHiresSteps = 12, controlHiresDenoise = 0.45;
         string controlHiresPrefix = "moss_depth_control";
@@ -2730,6 +2774,7 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             var size = mode == "anime" ? AnimeSize : ControlSize;
             inputScale = size.InputScale;
             (outputWidth, outputHeight) = size.ResolveSize();
+            (controlGenWidth, controlGenHeight) = ResolveControlGenerationSize(outputWidth, outputHeight, inputScale);
             controlHiresEnabled = mode == "control" && EnableHiresFix;
             controlHiresScale = HiresScale;
             controlHiresSteps = HiresSteps;
@@ -2774,12 +2819,13 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             var ext = Path.GetExtension(sourceFileName);
             if (string.IsNullOrWhiteSpace(ext)) ext = ".png";
             var uploadBytes = sourceBytes;
-            // 动漫转真人由工作流里的 scale 节点按「输入缩放 × 目标比例」直接裁剪缩放到安全生成画布，
-            // 参考图与 latent 共用该节点输出，因此不在此处预先缩放上传图。
-            if (mode != "anime" && Math.Abs(inputScale - 1.0) > 0.001 && sourceImage is not null)
+            // 结构控制：输入缩放控制真实采样画布（控制图 / 预处理 / latent 同用 controlGen*）。
+            // 上传前先把控制图压到采样画布，既降低深度 / 边缘预处理开销，也避免大图重复缩放。
+            if (mode == "control" && sourceImage is not null
+                && (sourceImage.PixelWidth != controlGenWidth || sourceImage.PixelHeight != controlGenHeight))
             {
                 OnUi(() => StatusMessage = "正在缩放输入图片…");
-                var scaled = await Task.Run(() => InpaintImageProcessor.Resize(sourceImage, inputScale));
+                var scaled = await Task.Run(() => InpaintImageProcessor.ResizeTo(sourceImage, controlGenWidth, controlGenHeight));
                 uploadBytes = scaled.PngBytes;
                 ext = ".png";
             }
@@ -2925,8 +2971,8 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
                     request.Prompt.Remove("lora_accel");
                 }
                 request.Prompt["18:7"].Inputs["model"] = controlModelLink;
-                // 按用户选择的输出尺寸改写 scale 节点（depth: load_control → scale；edge: canny → scale）
-                WorkflowSizePatcher.RewriteScaleToExactSize(request, "scale", outputWidth, outputHeight);
+                // 按「输出尺寸 × 输入缩放」的真实采样画布改写 scale 节点（depth: load_control → scale；edge: canny → scale）
+                WorkflowSizePatcher.RewriteScaleToExactSize(request, "scale", controlGenWidth, controlGenHeight);
                 // 额外保存控制预处理中间图（深度图 / Canny 边缘图），完成后下载展示在左侧参数区
                 request.Prompt["control_preview_save"] = new PromptNode
                 {
@@ -2937,10 +2983,12 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
                         ["filename_prefix"] = ControlPreviewPrefix
                     }
                 };
-                // 结构控制二次采样：首遍按输出尺寸生成，再放大重绘（对比为「输入图像 / 结果」）
+                // 结构控制二次采样：首遍按采样画布生成，再放大到输出尺寸重绘；未开启时 Lanczos 放大到所选输出尺寸
                 if (controlHiresEnabled)
                     ApplyHiresFix(request, controlHiresScale, controlHiresSteps, controlHiresDenoise,
                         exportFirstPass: false, controlHiresPrefix);
+                else if (controlGenWidth != outputWidth || controlGenHeight != outputHeight)
+                    WorkflowSizePatcher.AppendFinalScale(request, "18:8", "9", outputWidth, outputHeight);
             }
 
             if (I2IEnableTiledUpscale) WorkflowSizePatcher.UseTiledVaeDecode(request);

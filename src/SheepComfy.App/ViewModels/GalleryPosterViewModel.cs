@@ -22,6 +22,7 @@ public sealed class GalleryPosterViewModel : GalleryTileViewModel
     private GalleryItem _item;
     private BitmapImage? _thumbnail;
     private bool _isThumbQueued;
+    private bool _isBatchSelected;
 
     public GalleryPosterViewModel(GalleryItem item)
     {
@@ -48,6 +49,13 @@ public sealed class GalleryPosterViewModel : GalleryTileViewModel
     }
 
     public bool HasThumbnail => _thumbnail is not null;
+
+    /// <summary>批量管理模式下该图片是否被勾选。</summary>
+    public bool IsBatchSelected
+    {
+        get => _isBatchSelected;
+        set => SetProperty(ref _isBatchSelected, value);
+    }
 
     /// <summary>是否已排入缩略图解码队列（避免重复入队）。</summary>
     internal bool IsThumbQueued

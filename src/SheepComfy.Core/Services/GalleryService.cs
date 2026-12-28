@@ -131,7 +131,8 @@ public sealed class GalleryService : IGalleryService
         System.IO.Directory.CreateDirectory(Directory);
         MigrateLegacyImages(Path.Combine(dataRoot, "History"));
         LoadIndex();
-        ScanExternalFiles(saveWhenChanged: true);
+        // LoadIndex 已过滤丢失文件，这里无需再次逐个 File.Exists
+        ScanExternalFiles(saveWhenChanged: true, removeMissing: false);
     }
 
     private string ResolveSaveDirectory()
@@ -355,6 +356,19 @@ public sealed class GalleryService : IGalleryService
             if (!File.Exists(indexPath)) return;
             var list = JsonSerializer.Deserialize<List<GalleryItem>>(File.ReadAllText(indexPath));
             if (list is null) return;
+            // 目录文件集合一次枚举完成，避免对每张图重复发起 File.Exists 磁盘查询
+            var dirFull = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Directory));
+            HashSet<string>? dirFiles = null;
+            try
+            {
+                dirFiles = new HashSet<string>(
+                    System.IO.Directory.EnumerateFiles(Directory).Select(Path.GetFileName)!,
+                    StringComparer.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                // 目录枚举失败时退回逐个 File.Exists
+            }
             lock (_gate)
             {
                 _items.Clear();
@@ -364,7 +378,33 @@ public sealed class GalleryService : IGalleryService
                     var itemPath = string.IsNullOrWhiteSpace(item.SavedPath)
                         ? Path.Combine(Directory, item.FileName)
                         : item.SavedPath;
-                    if (!File.Exists(itemPath)) continue;
+                    bool exists;
+                    if (dirFiles is not null)
+                    {
+                        try
+                        {
+                            var fullPath = Path.GetFullPath(itemPath);
+                            if (string.Equals(Path.GetDirectoryName(fullPath), dirFull, StringComparison.OrdinalIgnoreCase))
+                            {
+                                exists = dirFiles.Contains(Path.GetFileName(fullPath));
+                                itemPath = fullPath;
+                            }
+                            else
+                            {
+                                exists = File.Exists(fullPath);
+                                if (exists) itemPath = fullPath;
+                            }
+                        }
+                        catch
+                        {
+                            exists = false;
+                        }
+                    }
+                    else
+                    {
+                        exists = File.Exists(itemPath);
+                    }
+                    if (!exists) continue;
                     item.FileName = Path.GetFileName(item.FileName);
                     item.FullPath = itemPath;
                     _items.Add(item);
@@ -379,7 +419,7 @@ public sealed class GalleryService : IGalleryService
     }
 
     /// <summary>扫描图库目录：吸纳未登记的外部图片，剔除已丢失的记录。</summary>
-    private bool ScanExternalFiles(bool saveWhenChanged)
+    private bool ScanExternalFiles(bool saveWhenChanged, bool removeMissing = true)
     {
         bool changed = false;
         try
@@ -388,9 +428,12 @@ public sealed class GalleryService : IGalleryService
             {
                 var known = new HashSet<string>(_items.Select(i => i.FileName), StringComparer.OrdinalIgnoreCase);
                 var knownPaths = new HashSet<string>(_items.Select(GetPath), StringComparer.OrdinalIgnoreCase);
-                // 移除文件已不存在的记录（含自定义保存目录中的文件）
-                var removed = _items.RemoveAll(i => !File.Exists(GetPath(i)));
-                if (removed > 0) changed = true;
+                if (removeMissing)
+                {
+                    // 移除文件已不存在的记录（含自定义保存目录中的文件）
+                    var removed = _items.RemoveAll(i => !File.Exists(GetPath(i)));
+                    if (removed > 0) changed = true;
+                }
 
                 foreach (var path in System.IO.Directory.EnumerateFiles(Directory))
                 {

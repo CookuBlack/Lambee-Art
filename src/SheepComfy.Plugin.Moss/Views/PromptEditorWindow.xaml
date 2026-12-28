@@ -141,7 +141,7 @@
                                 <TextBlock Text="标签库" FontSize="12.5" FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimary}" Margin="7,0,0,0" VerticalAlignment="Center"/>
                             </StackPanel>
-                            <TextBlock Grid.Column="1" Text="点击添加 · 再点移除" FontSize="9.5"
+                            <TextBlock Grid.Column="1" Text="英文标签 · 点击添加 / 再点移除" FontSize="9.5"
                                        Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
                         </Grid>
 

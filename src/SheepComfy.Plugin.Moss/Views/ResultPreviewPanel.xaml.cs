@@ -107,7 +107,6 @@ public partial class ResultPreviewPanel : UserControl
         }
 
         UpdateImageSources();
-        UpdateCompareInfo();
         UpdateStageHint();
         if (IsLoaded) LayoutStage();
     }
@@ -294,14 +293,7 @@ public partial class ResultPreviewPanel : UserControl
         else if (e.PropertyName == nameof(IResultPreviewViewModel.ResultImage))
         {
             UpdateImageSources();
-            UpdateCompareInfo();
             LayoutStage();
-        }
-        else if (e.PropertyName is nameof(IResultPreviewViewModel.FirstPassImage)
-                 or nameof(IResultPreviewViewModel.FirstPassLabel)
-                 or nameof(IResultPreviewViewModel.SecondPassLabel))
-        {
-            UpdateCompareInfo();
         }
         else if (e.PropertyName == "LivePreviewImage")
         {
@@ -313,7 +305,6 @@ public partial class ResultPreviewPanel : UserControl
         {
             if (_vm?.IsCompareMode == true) _split = 0.5;
             UpdateImageSources();
-            UpdateCompareInfo();
             UpdateStageHint();
             LayoutStage();
             ApplySplit();
@@ -326,33 +317,6 @@ public partial class ResultPreviewPanel : UserControl
         var vm = _vm;
         ResultImageView.Source = vm is null ? null : (vm.IsCompareMode ? vm.ResultImage : vm.DisplayImage);
     }
-
-    private void UpdateCompareInfo()
-    {
-        CompareLeftSize.Text = Dim(_vm?.FirstPassImage);
-        CompareRightSize.Text = Dim(_vm?.ResultImage);
-        CompareLeftSize.Visibility = string.IsNullOrEmpty(CompareLeftSize.Text)
-            ? Visibility.Collapsed : Visibility.Visible;
-        CompareRightSize.Visibility = string.IsNullOrEmpty(CompareRightSize.Text)
-            ? Visibility.Collapsed : Visibility.Visible;
-        CompareRatioHint.Visibility = AreAspectsDifferent(_vm?.FirstPassImage, _vm?.ResultImage)
-            ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    /// <summary>两张图像素宽高比差异超过 0.5% 时视为画幅不同（显示“等比完整显示”提示）。</summary>
-    private static bool AreAspectsDifferent(BitmapImage? a, BitmapImage? b)
-    {
-        if (a is not { PixelWidth: > 0, PixelHeight: > 0 } ||
-            b is not { PixelWidth: > 0, PixelHeight: > 0 }) return false;
-        double ra = (double)a.PixelWidth / a.PixelHeight;
-        double rb = (double)b.PixelWidth / b.PixelHeight;
-        return Math.Abs(ra - rb) > 0.005 * Math.Max(ra, rb);
-    }
-
-    private static string Dim(BitmapImage? image) =>
-        image is { PixelWidth: > 0, PixelHeight: > 0 }
-            ? $"{image.PixelWidth} × {image.PixelHeight} px"
-            : string.Empty;
 
     private void UpdateStageHint()
     {

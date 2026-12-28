@@ -47,10 +47,11 @@
             </StackPanel>
         </Border>
 
-        <!-- 关闭按钮 -->
-        <Button Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+        <!-- 关闭按钮：按下即关闭，避免首次点击只激活窗口导致需要点击两次 -->
+        <Button x:Name="CloseButton" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11"
                 Width="38" Height="34" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,22,22,0"
                 Foreground="#F0F0F0" Background="#33FFFFFF" BorderThickness="0" Cursor="Hand"
+                PreviewMouseLeftButtonDown="CloseButton_PreviewMouseLeftButtonDown"
                 Click="Close_Click" ToolTip="关闭">
             <Button.Template>
                 <ControlTemplate TargetType="Button">

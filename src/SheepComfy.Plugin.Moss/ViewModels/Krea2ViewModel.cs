@@ -28,6 +28,7 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     private const string DefaultVae = "qwen_image_vae.safetensors";
     private const string DefaultT2iPrompt = "一只毛发蓬松的小羊站在黄昏的麦田里，电影感逆光，柔和空气感，细腻胶片质感";
     private const string DefaultI2iPrompt = "保持参考图构图与主体，按照提示词重绘画面";
+    private const string DefaultNegative = "低画质，模糊，畸变，文字水印，错误结构";
 
     private sealed record LoraPreset(string FileName, string DisplayName, string TriggerWord, double Strength);
 
@@ -50,7 +51,7 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     private readonly WorkflowTemplate _i2iTemplate;
     private readonly string _clientId = Guid.NewGuid().ToString("N");
 
-    private string _currentPromptId = string.Empty;
+    private volatile string _currentPromptId = string.Empty;
     private int _activeOutputWidth = 1024;
     private int _activeOutputHeight = 1024;
     private string _activePrompt = string.Empty;
@@ -136,6 +137,7 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             OnPropertyChanged(nameof(EmptyStateHint));
             OnPropertyChanged(nameof(IsRawSizeWarning));
             Size?.ApplySourceContext(_workMode != "t2i");
+            if (_workMode == "i2i" && HasSourceImage) Size?.PreferSourceAspectRatio(1.0);
         }
     }
     public bool IsT2IMode { get => _workMode == "t2i"; set { if (value) WorkMode = "t2i"; } }
@@ -169,7 +171,7 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     }
     public string I2IPromptCount => $"{_i2iPrompt.Length}/4000";
 
-    private string _negativePrompt = string.Empty;
+    private string _negativePrompt = DefaultNegative;
     public string NegativePrompt
     {
         get => _negativePrompt;
@@ -227,7 +229,12 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         _sourceFileName = string.IsNullOrWhiteSpace(fileName) ? "source.png" : fileName;
         SourceImage = bitmap;
         SourceInfo = w > 0 && h > 0 ? $"{Path.GetFileName(_sourceFileName)} · {w} × {h}" : Path.GetFileName(_sourceFileName);
-        if (w > 0 && h > 0) Size.SetSourceSize(w, h);
+        if (w > 0 && h > 0)
+        {
+            Size.SetSourceSize(w, h);
+            // 图生图自动按原图比例输出，避免沿用其他尺寸选项导致参考图被拉伸
+            if (_workMode == "i2i") Size.PreferSourceAspectRatio(1.0);
+        }
         StatusMessage = "已加载参考图";
     }
 
@@ -1127,7 +1134,9 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
 
     private void OnPreviewFrame(object? sender, PreviewFrame frame)
     {
-        if (frame.PromptId != _currentPromptId || _context.ComfyClient.IsMock) return;
+        var activePromptId = _currentPromptId;
+        if (!IsGenerating || string.IsNullOrEmpty(activePromptId) || string.IsNullOrEmpty(frame.PromptId)
+            || frame.PromptId != activePromptId || _context.ComfyClient.IsMock) return;
         _previewPump.Push(frame);
     }
 

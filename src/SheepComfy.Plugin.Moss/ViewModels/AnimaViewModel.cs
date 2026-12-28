@@ -75,7 +75,7 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     private readonly WorkflowTemplate _t2iTemplate;
     private readonly WorkflowTemplate _i2iTemplate;
     private readonly string _clientId = Guid.NewGuid().ToString("N");
-    private string _currentPromptId = string.Empty;
+    private volatile string _currentPromptId = string.Empty;
     private int _activeOutputWidth = 1024;
     private int _activeOutputHeight = 1024;
     private double _activeInputScale = 1.0;
@@ -126,6 +126,8 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             OnPropertyChanged(nameof(CurrentPrompt));
             OnPropertyChanged(nameof(CurrentPromptCount));
             Size?.ApplySourceContext(_workMode != "t2i");
+            if (_workMode == "i2i" && HasSourceImage) Size?.PreferSourceAspectRatio(1.0);
+            RefreshPromptTranslationNotice();
         }
     }
     public bool IsT2IMode { get => _workMode == "t2i"; set { if (value) WorkMode = "t2i"; } }
@@ -138,7 +140,7 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     public string T2iPrompt
     {
         get => _t2iPrompt;
-        set { if (SetProperty(ref _t2iPrompt, value ?? string.Empty)) NotifyCurrentPromptIf("t2i"); }
+        set { if (SetProperty(ref _t2iPrompt, value ?? string.Empty)) { NotifyCurrentPromptIf("t2i"); RefreshPromptTranslationNotice(); } }
     }
     public string T2iPromptCount => $"{_t2iPrompt.Length}/4000";
 
@@ -146,7 +148,7 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     public string I2IPrompt
     {
         get => _i2iPrompt;
-        set { if (SetProperty(ref _i2iPrompt, value ?? string.Empty)) NotifyCurrentPromptIf("i2i"); }
+        set { if (SetProperty(ref _i2iPrompt, value ?? string.Empty)) { NotifyCurrentPromptIf("i2i"); RefreshPromptTranslationNotice(); } }
     }
     public string I2IPromptCount => $"{_i2iPrompt.Length}/4000";
 
@@ -157,7 +159,10 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         set
         {
             if (SetProperty(ref _negativePrompt, value ?? string.Empty))
+            {
                 OnPropertyChanged(nameof(NegativePromptCount));
+                RefreshPromptTranslationNotice();
+            }
         }
     }
     public string NegativePromptCount => $"{_negativePrompt.Length}/4000";
@@ -174,6 +179,39 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         }
     }
     public string CurrentPromptCount => $"{CurrentPrompt.Length}/4000";
+
+    // ===== 中文提示词自动转换提示 =====
+    private string _promptTranslationNotice = string.Empty;
+    public string PromptTranslationNotice
+    {
+        get => _promptTranslationNotice;
+        private set
+        {
+            if (!SetProperty(ref _promptTranslationNotice, value)) return;
+            OnPropertyChanged(nameof(HasPromptTranslationNotice));
+        }
+    }
+    public bool HasPromptTranslationNotice => !string.IsNullOrWhiteSpace(_promptTranslationNotice);
+
+    private void RefreshPromptTranslationNotice()
+    {
+        var positiveHasChinese = AnimaPromptTranslator.ContainsChinese(CurrentPrompt);
+        var negativeHasChinese = AnimaPromptTranslator.ContainsChinese(NegativePrompt);
+        if (!positiveHasChinese && !negativeHasChinese)
+        {
+            PromptTranslationNotice = string.Empty;
+            return;
+        }
+
+        var note = "检测到中文提示词：Anima 模型只识别英文标签，生成时会自动转换为英文";
+        if (positiveHasChinese)
+        {
+            _ = AnimaPromptTranslator.Translate(CurrentPrompt, out _, out var left);
+            if (!string.IsNullOrWhiteSpace(left))
+                note += $"（未识别词：{Shorten(left)}，建议用右上角标签库补充英文标签）";
+        }
+        PromptTranslationNotice = note;
+    }
 
     private void NotifyCurrentPromptIf(string mode)
     {
@@ -339,7 +377,12 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         _sourceFileName = string.IsNullOrWhiteSpace(fileName) ? "source.png" : fileName;
         SourceImage = bitmap;
         SourceInfo = w > 0 && h > 0 ? $"{Path.GetFileName(_sourceFileName)} · {w} × {h}" : Path.GetFileName(_sourceFileName);
-        if (w > 0 && h > 0) Size.SetSourceSize(w, h);
+        if (w > 0 && h > 0)
+        {
+            Size.SetSourceSize(w, h);
+            // 图生图默认按参考图比例输出，避免沿用文生图尺寸造成拉伸变形、生成结果不参考原图
+            if (_workMode == "i2i") Size.PreferSourceAspectRatio(1.0);
+        }
         StatusMessage = "已加载参考图";
     }
 
@@ -648,6 +691,7 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         LoraEntries.CollectionChanged += OnLoraEntriesChanged;
         LoadParameters();
         // LoadParameters 在首次运行（参数文件尚不存在）时会提前返回，这里统一启用开关监听并补上种子锁定
+        RefreshPromptTranslationNotice();
         _cameraToggleReady = true;
         if (Camera.IsEnabled) ApplyCameraSeedLock(true);
         PropertyChanged += (_, e) =>
@@ -1207,10 +1251,14 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         if (string.IsNullOrWhiteSpace(cameraTags) && Camera.IsEnabled && !_pendingCameraSeedLocked)
             cameraTags = Camera.ShotTags;
         _activeCameraTags = cameraTags ?? string.Empty;
+        // Anima 文本编码器只理解英文标签与英文描述；中文输入先离线转换为英文再提交
+        var positivePrompt = AnimaPromptTranslator.Translate(CurrentPrompt, out var positiveTranslated, out _);
+        var negativePrompt = AnimaPromptTranslator.Translate(NegativePrompt, out var negativeTranslated, out _);
+        if (positiveTranslated || negativeTranslated) RefreshPromptTranslationNotice();
         request.Prompt["pos"].Inputs["text"] = string.IsNullOrWhiteSpace(_activeCameraTags)
-            ? CurrentPrompt
-            : $"{CurrentPrompt}, {_activeCameraTags}";
-        request.Prompt["neg"].Inputs["text"] = NegativePrompt;
+            ? positivePrompt
+            : $"{positivePrompt}, {_activeCameraTags}";
+        request.Prompt["neg"].Inputs["text"] = negativePrompt;
         request.Prompt["sampler"].Inputs["steps"] = Steps;
         request.Prompt["sampler"].Inputs["cfg"] = Cfg;
         request.Prompt["sampler"].Inputs["sampler_name"] = "euler";
@@ -1504,7 +1552,9 @@ public sealed class AnimaViewModel : ViewModelBase, IResultPreviewViewModel, IRe
 
     private void OnPreviewFrame(object? sender, PreviewFrame frame)
     {
-        if (frame.PromptId != _currentPromptId || _context.ComfyClient.IsMock) return;
+        var activePromptId = _currentPromptId;
+        if (!IsGenerating || string.IsNullOrEmpty(activePromptId) || string.IsNullOrEmpty(frame.PromptId)
+            || frame.PromptId != activePromptId || _context.ComfyClient.IsMock) return;
         _previewPump.Push(frame);
     }
 

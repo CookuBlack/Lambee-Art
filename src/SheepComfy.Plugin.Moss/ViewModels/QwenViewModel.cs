@@ -65,7 +65,7 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
     private readonly WorkflowTemplate _removeTemplate;
     private readonly WorkflowTemplate _redrawTemplate;
     private readonly string _clientId = Guid.NewGuid().ToString("N");
-    private string _currentPromptId = string.Empty;
+    private volatile string _currentPromptId = string.Empty;
     private int _activeOutputWidth = 1024;
     private int _activeOutputHeight = 1024;
     private double _activeInputScale = 1.0;
@@ -77,6 +77,7 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
     private BitmapImage? _livePreviewImage;
     private string _activeModeLabel = "文生图";
     private BitmapImage? _pendingCompareSource;
+    private PendingInpaintRequest? _pendingInpaintJob;
     private byte[]? _sourceBytes;
     private string _sourceFileName = "source.png";
     private byte[]? _maskBytes;
@@ -88,6 +89,17 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
     private bool _cancelRequested;
     private BitmapImage? _lastJobThumb;
     private string? _lastJobFileName;
+
+    /// <summary>移除 / 重绘的待回贴任务：Job 按输入缩放后的工作尺寸处理，完成后回到未缩放的原始全分辨率。</summary>
+    private sealed class PendingInpaintRequest
+    {
+        public InpaintCropJob Job { get; init; } = null!;
+        public BitmapSource OriginalBitmap { get; init; } = null!;
+        public byte[] OriginalMask { get; init; } = Array.Empty<byte>();
+        public int OriginalWidth { get; init; }
+        public int OriginalHeight { get; init; }
+        public byte[] FullReferencePng { get; init; } = Array.Empty<byte>();
+    }
 
     /// <summary>所有生成模式共用的种子状态、历史随机数与种子模式。</summary>
     public SeedOptions SeedOptions { get; }
@@ -106,6 +118,7 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             OnPropertyChanged(nameof(IsOutpaintMode));
             OnPropertyChanged(nameof(IsRemoveMode));
             OnPropertyChanged(nameof(IsRedrawMode));
+            OnPropertyChanged(nameof(ShowSizeOptions));
             OnPropertyChanged(nameof(GenerateButtonText));
             OnPropertyChanged(nameof(OutputSizeText));
             OnPropertyChanged(nameof(CurrentPrompt));
@@ -117,8 +130,9 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             OnPropertyChanged(nameof(CanCompare));
             OnPropertyChanged(nameof(CompareImage));
             OnPropertyChanged(nameof(FirstPassImage));
-            // 扩图会扩展画布，不提供「原图尺寸」选项
+            // 扩图会扩展画布，不提供「原图尺寸」选项；移除 / 重绘支持输入缩放但输出恒为原图尺寸
             Size?.ApplySourceContext(_workMode != "t2i", allowSourceSizeOption: _workMode != "outpaint");
+            if (_workMode == "outpaint") NotifyOutpaintCanvasChanged();
         }
     }
     public bool IsT2IMode { get => _workMode == "t2i"; set { if (value) WorkMode = "t2i"; } }
@@ -126,6 +140,8 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
     public bool IsOutpaintMode { get => _workMode == "outpaint"; set { if (value) WorkMode = "outpaint"; } }
     public bool IsRemoveMode { get => _workMode == "remove"; set { if (value) WorkMode = "remove"; } }
     public bool IsRedrawMode { get => _workMode == "redraw"; set { if (value) WorkMode = "redraw"; } }
+    /// <summary>移除 / 局部重绘的「输出尺寸」面板关闭（输出恒为未缩放原图尺寸），输入缩放面板在图片下方独立显示。</summary>
+    public bool ShowSizeOptions => _workMode is not ("remove" or "redraw");
 
     public string GenerateButtonText => "生成";
 
@@ -246,6 +262,12 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
                     ? $"输出：{cw} × {ch} px（扩展画布） · Turbo 8 步"
                     : "输出：选择原图后按扩展画布尺寸输出 · Turbo 8 步";
             }
+            if (_workMode is "remove" or "redraw")
+            {
+                return _sourcePixelWidth > 0 && _sourcePixelHeight > 0
+                    ? $"输出：{_sourcePixelWidth} × {_sourcePixelHeight} px（保持未缩放原图尺寸，仅修改遮罩区域） · Turbo 8 步"
+                    : "输出：自动保持原图尺寸，仅修改遮罩区域 · Turbo 8 步";
+            }
             var (w, h) = Size.ResolveSize();
             return $"画面：{w} × {h} px · Turbo 8 步";
         }
@@ -279,15 +301,16 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
     private int _outpaintFeathering = 40;
     public int OutpaintFeathering { get => _outpaintFeathering; set => SetProperty(ref _outpaintFeathering, Math.Clamp(value, 0, 256)); }
 
-    /// <summary>扩图输出方式说明：恒按扩展画布尺寸输出（原图 + 四向扩展像素）。</summary>
+    /// <summary>扩图输出方式说明：按输入缩放后的图像尺寸向外扩展并输出扩展画布，画布宽高自动对齐 16。</summary>
     public string OutpaintOutputHint
     {
         get
         {
             var (w, h) = OutpaintCanvasSize();
+            var (baseW, baseH) = OutpaintBaseSize();
             return w > 0 && h > 0
-                ? $"扩图结果恒按扩展画布 {w} × {h} px 输出，不会缩回原图尺寸"
-                : "扩图结果恒按「原图 + 扩展像素」的画布尺寸输出，不会缩回原图尺寸";
+                ? $"基础图 {baseW} × {baseH} px（输入缩放后）向外扩展，输出画布 {w} × {h} px（16 对齐，不缩回原图尺寸）"
+                : "按输入缩放后的图像尺寸 + 四向扩展像素输出扩展画布，画布宽高自动对齐 16";
         }
     }
 
@@ -296,7 +319,8 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         get
         {
             var (w, h) = OutpaintCanvasSize();
-            return $"左 {OutpaintLeft} · 上 {OutpaintTop} · 右 {OutpaintRight} · 下 {OutpaintBottom} px"
+            var (_, _, left, top, right, bottom) = OutpaintLayout();
+            return $"左 {left} · 上 {top} · 右 {right} · 下 {bottom} px"
                    + (w > 0 && h > 0 ? $"　→　画布 {w} × {h} px" : string.Empty);
         }
     }
@@ -321,12 +345,46 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         OnPropertyChanged(nameof(OutputSizeText));
     }
 
-    /// <summary>扩图后的画布尺寸（原图 + 四向扩展像素，按 8 对齐）。</summary>
-    private (int Width, int Height) OutpaintCanvasSize()
+    private (int Width, int Height) OutpaintBaseSize()
     {
         if (_sourcePixelWidth <= 0 || _sourcePixelHeight <= 0) return (0, 0);
-        return (_sourcePixelWidth + RoundTo8(OutpaintLeft) + RoundTo8(OutpaintRight),
-            _sourcePixelHeight + RoundTo8(OutpaintTop) + RoundTo8(OutpaintBottom));
+        // 与上传逻辑严格一致：输入缩放为 1.00 时直接使用原图原始像素尺寸（不额外拉伸），
+        // 缩放时按 InpaintImageProcessor.Resize 的同一公式四舍五入对齐 16，保证画布几何与实际上传输入完全一致。
+        var scale = Math.Clamp(Size.InputScale, 0.01, 1.0);
+        if (Math.Abs(scale - 1.0) < 0.001) return (_sourcePixelWidth, _sourcePixelHeight);
+        var w = Math.Max(16, (int)Math.Round(_sourcePixelWidth * scale / 16.0) * 16);
+        var h = Math.Max(16, (int)Math.Round(_sourcePixelHeight * scale / 16.0) * 16);
+        return (w, h);
+    }
+
+    /// <summary>扩图编辑器使用的基础尺寸（输入缩放后的尺寸）。</summary>
+    public (int Width, int Height) OutpaintBasePixelSize => OutpaintBaseSize();
+
+    /// <summary>
+    /// 扩图几何：以「输入缩放后的图像尺寸」为基础，加上四向扩展像素；画布宽高向上对齐 16，
+    /// 多出的对齐像素仅补到右边 / 下边，保证基础图不变形且宽高满足 Qwen 潜空间 16 对齐要求。
+    /// </summary>
+    private (int Width, int Height, int Left, int Top, int Right, int Bottom) OutpaintLayout()
+    {
+        var (baseW, baseH) = OutpaintBaseSize();
+        if (baseW <= 0 || baseH <= 0) return (0, 0, 0, 0, 0, 0);
+        int left = Math.Max(0, OutpaintLeft);
+        int top = Math.Max(0, OutpaintTop);
+        int right = Math.Max(0, OutpaintRight);
+        int bottom = Math.Max(0, OutpaintBottom);
+        int width = AlignUpTo16(baseW + left + right);
+        int height = AlignUpTo16(baseH + top + bottom);
+        int actualRight = Math.Max(0, width - baseW - left);
+        int actualBottom = Math.Max(0, height - baseH - top);
+        return (width, height, left, top, actualRight, actualBottom);
+    }
+
+    private static int AlignUpTo16(int value) => Math.Max(16, (value + 15) / 16 * 16);
+
+    private (int Width, int Height) OutpaintCanvasSize()
+    {
+        var (w, h, _, _, _, _) = OutpaintLayout();
+        return (w, h);
     }
 
     // ===== 参考图 / 遮罩图 =====
@@ -788,7 +846,11 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         _jobRunner = new QueuedJobRunner(context.Queue, context.PluginId, "\uE8B9", () => IsGenerating, CancelAsync);
         Size = new ImageSizeOptions(true, "1:1", 1.0, showInputScale: false);
         Size.ApplySourceContext(false, allowSourceSizeOption: _workMode != "outpaint");
-        Size.PropertyChanged += (_, _) => OnPropertyChanged(nameof(OutputSizeText));
+        Size.PropertyChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(OutputSizeText));
+            if (_workMode == "outpaint") NotifyOutpaintCanvasChanged();
+        };
         Size.SetAspectProvider(() => (_sourcePixelWidth, _sourcePixelHeight));
 
         GenerateCommand = new RelayCommand(_ => _ = EnqueueGenerateAsync(), _ => true);
@@ -1105,6 +1167,9 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             var canvas = OutpaintCanvasSize();
             if (canvas.Width > 0 && canvas.Height > 0) return canvas;
         }
+        // 移除 / 局部重绘在遮罩裁剪区域采样后回贴原图，成品尺寸始终与上传原图完全一致，避免像素漂移
+        if (_workMode is "remove" or "redraw" && _sourcePixelWidth > 0 && _sourcePixelHeight > 0)
+            return (_sourcePixelWidth, _sourcePixelHeight);
         return Size.ResolveSize();
     }
 
@@ -1133,6 +1198,7 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         _cancelRequested = false;
         _lastJobThumb = null;
         _lastJobFileName = null;
+        _pendingInpaintJob = null;
         _pendingCompareSource = _workMode != "t2i" ? SourceImage : null;
         FirstPassImage = null;
         _activeModeLabel = _workMode switch
@@ -1165,6 +1231,7 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         catch (Exception ex)
         {
             _currentPromptId = string.Empty;
+            _pendingInpaintJob = null;
             var message = $"提交失败：{Shorten(ex.Message)}";
             OnUi(() =>
             {
@@ -1186,6 +1253,7 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             _ => _t2iTemplate
         };
         var request = template.BuildRequest(new Dictionary<string, object?>(), Array.Empty<ParameterDefinition>(), _clientId);
+        _pendingInpaintJob = null;
 
         request.Prompt["18:1"].Inputs["unet_name"] = UnetModel;
         request.Prompt["18:2"].Inputs["clip_name"] = ClipModel;
@@ -1228,13 +1296,19 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
                 outputHeight = canvasH;
             }
         }
+        if (_workMode is "remove" or "redraw" && _sourcePixelWidth > 0 && _sourcePixelHeight > 0)
+        {
+            // 局部采样后回贴原图：逻辑输出尺寸恒为原图尺寸
+            outputWidth = _sourcePixelWidth;
+            outputHeight = _sourcePixelHeight;
+        }
         var inputScale = _workMode == "t2i" ? 1.0 : Size.InputScale;
         _activeOutputWidth = outputWidth;
         _activeOutputHeight = outputHeight;
         _activeInputScale = inputScale;
 
         var token = Guid.NewGuid().ToString("N")[..12];
-        if (_workMode is "edit" or "outpaint" or "remove" or "redraw")
+        if (_workMode is "edit" or "outpaint")
         {
             var ext = Path.GetExtension(_sourceFileName);
             if (string.IsNullOrWhiteSpace(ext)) ext = ".png";
@@ -1298,10 +1372,79 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         }
         if (_workMode is "remove" or "redraw")
         {
-            var ext = Path.GetExtension(_maskFileName);
-            if (string.IsNullOrWhiteSpace(ext)) ext = ".png";
-            var name = await _context.ComfyClient.UploadImageAsync(_maskBytes!, $"qwen_{_workMode}_mask_{token}{ext}", "qwen");
-            request.Prompt["load_mask"].Inputs["image"] = name;
+            // 局部重绘 / 元素移除：先按输入缩放得到工作尺寸（遮罩同步缩放），再按遮罩外接框裁剪并缩放到 1024 长边（32 对齐）采样；
+            // 完成后把结果贴回裁剪区并放大回「未缩放的原始图像尺寸」，最后按原始遮罩混合，遮罩外像素完全保留。
+            if (SourceImage is null || _sourceBytes is null || _maskBytes is null)
+                throw new InvalidOperationException("请先上传原图并绘制或上传遮罩");
+            if (_sourcePixelWidth <= 0 || _sourcePixelHeight <= 0)
+                throw new InvalidOperationException("原图尺寸无效，请重新上传原图");
+            var sourceBitmap = SourceImage;
+            var sourceBytes = _sourceBytes;
+            var maskBytes = _maskBytes;
+            var sourceW = _sourcePixelWidth;
+            var sourceH = _sourcePixelHeight;
+            var maskPixels = _maskPixels;
+            var redraw = _workMode == "redraw";
+            var scale = Math.Clamp(inputScale, 0.01, 1.0);
+            var pending = await Task.Run(() =>
+            {
+                var pixels = maskPixels is { Length: > 0 } local && local.Length == sourceW * sourceH
+                    ? (byte[])local.Clone()
+                    : InpaintImageProcessor.MaskPixelsFromImage(maskBytes, sourceW, sourceH);
+                BitmapSource workBitmap = sourceBitmap;
+                byte[] workMask = pixels;
+                int workW = sourceW, workH = sourceH;
+                byte[] fullPng = Array.Empty<byte>();
+                if (scale < 0.999)
+                {
+                    var scaled = InpaintImageProcessor.Resize(sourceBitmap, scale);
+                    workBitmap = scaled.Image;
+                    workW = scaled.Image.PixelWidth;
+                    workH = scaled.Image.PixelHeight;
+                    workMask = InpaintImageProcessor.ResizeMaskPixels(pixels, sourceW, sourceH, workW, workH);
+                    fullPng = scaled.PngBytes;
+                }
+                var cropJob = InpaintImageProcessor.Prepare(workBitmap, workMask, workW, workH,
+                    expand: 1.45, targetLongSide: 1024, alignMultiple: 32);
+                return new PendingInpaintRequest
+                {
+                    Job = cropJob,
+                    OriginalBitmap = sourceBitmap,
+                    OriginalMask = pixels,
+                    OriginalWidth = sourceW,
+                    OriginalHeight = sourceH,
+                    FullReferencePng = fullPng
+                };
+            });
+            _pendingInpaintJob = pending;
+            var job = pending.Job;
+
+            if (redraw)
+            {
+                // 重绘：image_1 = 裁剪图（局部高清采样），image_2 = 整图参考（缩放后的输入图或原图，提供全局上下文）。
+                // 与参考整合工作流一致：模型重绘整个裁剪区（BasicGuider + pos 潜空间），完成后由客户端按原遮罩羽化回贴原图。
+                var cropName = await _context.ComfyClient.UploadImageAsync(job.ImagePng, $"qwen_redraw_crop_{token}.png", "qwen");
+                request.Prompt["load_image"].Inputs["image"] = cropName;
+                string fullName;
+                if (pending.FullReferencePng.Length > 0)
+                {
+                    fullName = await _context.ComfyClient.UploadImageAsync(pending.FullReferencePng, $"qwen_redraw_full_{token}.png", "qwen");
+                }
+                else
+                {
+                    var fullExt = Path.GetExtension(_sourceFileName);
+                    if (string.IsNullOrWhiteSpace(fullExt)) fullExt = ".png";
+                    fullName = await _context.ComfyClient.UploadImageAsync(sourceBytes, $"qwen_redraw_full_{token}{fullExt}", "qwen");
+                }
+                request.Prompt["load_full"].Inputs["image"] = fullName;
+            }
+            else
+            {
+                // 移除：用半透明纯绿色覆盖裁剪图的遮罩区域，提示模型「移除图像中的绿色区域」后局部重绘
+                var green = await Task.Run(() => InpaintImageProcessor.MarkMaskGreen(job.ImagePng, job.MaskPng, 0.4));
+                var imageName = await _context.ComfyClient.UploadImageAsync(green, $"qwen_remove_green_{token}.png", "qwen");
+                request.Prompt["load_image"].Inputs["image"] = imageName;
+            }
         }
 
         switch (_workMode)
@@ -1317,23 +1460,26 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
                 WorkflowSizePatcher.RewriteScaleToExactSize(request, "scale", outputWidth, outputHeight);
                 break;
             case "outpaint":
-                request.Prompt["pad"].Inputs["left"] = ScaledPad(OutpaintLeft, inputScale);
-                request.Prompt["pad"].Inputs["top"] = ScaledPad(OutpaintTop, inputScale);
-                request.Prompt["pad"].Inputs["right"] = ScaledPad(OutpaintRight, inputScale);
-                request.Prompt["pad"].Inputs["bottom"] = ScaledPad(OutpaintBottom, inputScale);
+                // 画布始终按「输入缩放后的图像尺寸 + 四向扩展像素」计算，并向上对齐 16 避免 Qwen 潜空间尺寸异常导致花屏
+                var (canvasW, canvasH, leftPad, topPad, rightPad, bottomPad) = OutpaintLayout();
+                if (canvasW > 0 && canvasH > 0)
+                {
+                    outputWidth = canvasW;
+                    outputHeight = canvasH;
+                    request.Prompt["pad"].Inputs["left"] = leftPad;
+                    request.Prompt["pad"].Inputs["top"] = topPad;
+                    request.Prompt["pad"].Inputs["right"] = rightPad;
+                    request.Prompt["pad"].Inputs["bottom"] = bottomPad;
+                }
                 request.Prompt["pad"].Inputs["feathering"] = OutpaintFeathering;
-                // 画布尺寸恒等于「原图 + 四向扩展像素」：pos 的 latent 跟随该尺寸，
-                // 解码后再按同一尺寸兜底对齐，保证成品与扩展画布完全一致。
+                // 基础输入已按输入缩放上传；画布尺寸由 pos 的 latent 跟随，解码后再按同一尺寸兜底对齐
                 WorkflowSizePatcher.RewriteScaleToExactSize(request, "scale", outputWidth, outputHeight);
                 WorkflowSizePatcher.AppendFinalScale(request, DecodeNodeId, "9", outputWidth, outputHeight);
                 break;
             case "remove":
-                // 合成图（comp → scale）按用户指定尺寸输出
-                WorkflowSizePatcher.RewriteScaleToExactSize(request, "scale", outputWidth, outputHeight);
-                break;
             case "redraw":
-                // 参考图（scale_ref）按用户指定尺寸输出；get_size 跟随它缩放遮罩
-                WorkflowSizePatcher.RewriteScaleToExactSize(request, "scale_ref", outputWidth, outputHeight);
+                // 裁剪图 / 绿色遮罩图已按 1024 长边（32 对齐）准备，TextEncodeQwenImage21 直接以此尺寸生成 latent；
+                // 不再改写整图缩放节点，也不需要额外尺寸对齐。成品由 OnCompleted 回贴到原图全分辨率。
                 break;
         }
 
@@ -1424,7 +1570,9 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
 
     private void OnPreviewFrame(object? sender, PreviewFrame frame)
     {
-        if (frame.PromptId != _currentPromptId || _context.ComfyClient.IsMock) return;
+        var activePromptId = _currentPromptId;
+        if (!IsGenerating || string.IsNullOrEmpty(activePromptId) || string.IsNullOrEmpty(frame.PromptId)
+            || frame.PromptId != activePromptId || _context.ComfyClient.IsMock) return;
         _previewPump.Push(frame);
     }
 
@@ -1440,9 +1588,12 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         var promptId = _currentPromptId;
         _currentPromptId = string.Empty;
         _lastRunSucceeded = outcome.Success;
+        var pendingJob = _pendingInpaintJob;
+        _pendingInpaintJob = null;
 
         if (!outcome.Success)
         {
+            _pendingCompareSource = null;
             OnUi(() =>
             {
                 IsGenerating = false;
@@ -1463,6 +1614,26 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             catch { /* 下载失败不影响状态复位 */ }
         }
         BitmapImage? decoded = bytes is not null ? await Task.Run(() => ImageLoader.FromBytes(bytes)) : null;
+        string? compositeError = null;
+        if (pendingJob is not null && decoded is not null)
+        {
+            // 模型在（可能已缩放的）工作尺寸裁剪区生成 patch，先贴回裁剪区，再放大回未缩放的原始图像尺寸；
+            // 最后只按原始遮罩混合，保证输出与原图同尺寸且遮罩外像素 100% 保留
+            try
+            {
+                var patch = decoded;
+                var pending = pendingJob;
+                var composed = await Task.Run(() => InpaintImageProcessor.CompositeToOriginal(
+                    patch, pending.Job, pending.OriginalBitmap, pending.OriginalMask,
+                    pending.OriginalWidth, pending.OriginalHeight));
+                bytes = composed.PngBytes;
+                decoded = composed.Image;
+            }
+            catch (Exception ex)
+            {
+                compositeError = Shorten(ex.Message);
+            }
+        }
         BitmapImage? jobThumb = bytes is not null ? await Task.Run(() => ImageLoader.FromBytes(bytes, 96)) : null;
 
         OnUi(() =>
@@ -1489,7 +1660,9 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
             IsGenerating = false;
             LivePreviewImage = null;
             StatusMessage = decoded is not null
-                ? $"{_activeModeLabel}完成 · {outcome.Duration.TotalSeconds:F1}s"
+                ? compositeError is not null
+                    ? $"{_activeModeLabel}完成，但回贴原图失败：{compositeError}"
+                    : $"{_activeModeLabel}完成 · {outcome.Duration.TotalSeconds:F1}s"
                 : $"{_activeModeLabel}完成，但未获取到图片";
             OnPropertyChanged(nameof(StepText));
         });
@@ -1606,15 +1779,6 @@ public sealed class QwenViewModel : ViewModelBase, IResultPreviewViewModel, IRes
         _context.Notify(message);
     }
 
-    private static int RoundTo8(int value) => Math.Max(0, (int)Math.Round(value / 8.0) * 8);
-
-    /// <summary>扩展像素随上传输入缩放同比缩放（仍按 8 对齐），保证 pad 后的画幅比例与目标画布一致。</summary>
-    private static int ScaledPad(int pixels, double inputScale)
-    {
-        if (inputScale >= 0.999) return RoundTo8(pixels);
-        var scaled = RoundTo8(pixels) * Math.Clamp(inputScale, 0.0, 1.0);
-        return Math.Max(0, (int)Math.Round(scaled / 8.0) * 8);
-    }
     private static string Shorten(string? text)
     {
         if (string.IsNullOrWhiteSpace(text)) return "未知错误";

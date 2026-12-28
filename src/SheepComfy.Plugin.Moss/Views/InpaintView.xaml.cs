@@ -135,6 +135,7 @@ public partial class InpaintView : UserControl
             var bytes = File.ReadAllBytes(dialog.FileName);
             vm.LoadInpaintImage(bytes, Path.GetFileName(dialog.FileName));
             UpdateMaskPreview();
+            OpenMaskEditor(vm);
         }
         catch (Exception ex)
         {
@@ -152,11 +153,21 @@ public partial class InpaintView : UserControl
 
         vm.LoadInpaintImage(picker.SelectedImageBytes, picker.SelectedFileName);
         UpdateMaskPreview();
+        OpenMaskEditor(vm);
     }
 
     private void OpenMaskEditor_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is not InpaintViewModel vm || vm.IsGenerating || vm.InpaintSourceImage is null) return;
+        if (DataContext is InpaintViewModel vm) OpenMaskEditor(vm);
+    }
+
+    /// <summary>
+    /// 选定原图后直接进入涂抹面板；面部修复的下一步必然是标记区域，
+    /// 不再先停留在修复页面等待用户再点一次按钮。
+    /// </summary>
+    private void OpenMaskEditor(InpaintViewModel vm)
+    {
+        if (vm.IsGenerating || vm.InpaintSourceImage is null) return;
 
         var window = new MaskEditorWindow(vm.InpaintSourceImage, vm.GetInpaintMask());
         var owner = Window.GetWindow(this);

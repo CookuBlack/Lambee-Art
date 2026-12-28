@@ -78,6 +78,16 @@ public sealed class AppServices
     public async Task ApplyBackendAsync()
     {
         await Plugins.UnloadAllAsync();
+        var s = Settings.Current;
+        if (s.UseMockBackend || !s.AutoStartBackend ||
+            string.Equals(s.BackendStartMode, "Manual", StringComparison.OrdinalIgnoreCase))
+        {
+            // 切换到演示后端或手动启动模式时，关闭此前由软件自动拉起的后端（用户自己启动的后端不受影响）。
+            // 先停止再重建客户端，保证重建触发的状态探测拿到的是停止后的真实状态。
+            await ProcessManager.StopAsync().ConfigureAwait(false);
+            RebuildClient();
+            return;
+        }
         RebuildClient();
         await StartBackendIfNeededAsync();
     }
@@ -118,10 +128,18 @@ public sealed class AppServices
     {
         if (Interlocked.Exchange(ref _shutdownStarted, 1) == 1) return;
 
-        // 每一步独立兜底：即使某个插件卸载或后端停止抛错，也不能让后续步骤（尤其是停止 ComfyUI 进程）被跳过。
+        // 每一步独立兜底：优先关闭由本软件自动拉起并持有的本地后端（用户自己启动的后端进程管理器不会持有，不受影响），
+        // 再卸载插件与释放其余资源，避免插件卸载耗时或异常导致后端进程残留。
         try { Usage.Dispose(); } catch (Exception ex) { AppLog.Write("退出保存使用时长失败", ex); }
+        try
+        {
+            if (ProcessManager is ComfyProcessManager concreteManager)
+                await concreteManager.ShutdownAsync().ConfigureAwait(false);
+            else
+                await ProcessManager.StopAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex) { AppLog.Write("退出停止后端失败", ex); }
         try { await Plugins.UnloadAllAsync().ConfigureAwait(false); } catch (Exception ex) { AppLog.Write("退出卸载插件失败", ex); }
-        try { await ProcessManager.StopAsync().ConfigureAwait(false); } catch (Exception ex) { AppLog.Write("退出停止后端失败", ex); }
         try { Queue.Dispose(); } catch (Exception ex) { AppLog.Write("退出释放队列失败", ex); }
         try { Theme.Dispose(); } catch (Exception ex) { AppLog.Write("退出释放主题监听失败", ex); }
         // 会话历史随本次运行结束而清空；图库里的本地文件（Gallery 目录）保持不动

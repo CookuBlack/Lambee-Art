@@ -40,7 +40,7 @@ public static class InpaintImageProcessor
 
     /// <summary>计算裁剪区域、生成上传用的局部图与遮罩图。</summary>
     public static InpaintCropJob Prepare(BitmapSource source, byte[]? mask, int maskWidth, int maskHeight,
-        double expand, int targetLongSide = TargetLongSide)
+        double expand, int targetLongSide = TargetLongSide, int alignMultiple = 16)
     {
         var (bgra, width, height) = ToBgra32(source);
         if (mask is null || mask.Length == 0 || maskWidth != width || maskHeight != height)
@@ -64,9 +64,11 @@ public static class InpaintImageProcessor
         int cropX = Math.Clamp(centerX - cropW / 2, 0, width - cropW);
         int cropY = Math.Clamp(centerY - cropH / 2, 0, height - cropH);
 
-        double scale = (double)Math.Max(16, targetLongSide) / Math.Max(cropW, cropH);
-        int targetW = Align16(cropW * scale, targetLongSide);
-        int targetH = Align16(cropH * scale, targetLongSide);
+        alignMultiple = Math.Clamp(alignMultiple, 1, 128);
+        int longSide = Math.Max(alignMultiple, targetLongSide);
+        double scale = (double)longSide / Math.Max(cropW, cropH);
+        int targetW = AlignToMultiple(cropW * scale, longSide, alignMultiple);
+        int targetH = AlignToMultiple(cropH * scale, longSide, alignMultiple);
 
         var croppedImage = ResizeBgra(bgra, width, height, cropX, cropY, cropW, cropH, targetW, targetH);
         var croppedMask = ResizeMask(mask, width, height, cropX, cropY, cropW, cropH, targetW, targetH);
@@ -138,6 +140,117 @@ public static class InpaintImageProcessor
         return (png, image);
     }
 
+    /// <summary>
+    /// 支持输入缩放的移除 / 局部重绘回贴：
+    /// 先在工作尺寸（可能已按输入缩放缩小）上把 patch 贴回裁剪区，再放大回未缩放原图尺寸，
+    /// 最后仅用未缩放原图的遮罩区域参与混合，保证成品尺寸与原图一致且遮罩外像素完全不变。
+    /// </summary>
+    public static (byte[] PngBytes, BitmapImage Image) CompositeToOriginal(
+        BitmapSource patch, InpaintCropJob job, BitmapSource originalSource,
+        byte[] originalMask, int originalWidth, int originalHeight)
+    {
+        var (patchBgra, pw, ph) = ToBgra32(patch);
+        var cropRestored = ResizeBgra(patchBgra, pw, ph, 0, 0, pw, ph, job.CropWidth, job.CropHeight);
+
+        int cw = job.CropWidth;
+        int ch = job.CropHeight;
+        var workMask = new float[cw * ch];
+        for (int y = 0; y < ch; y++)
+        {
+            int srcRow = (job.CropY + y) * job.OriginalWidth + job.CropX;
+            int dstRow = y * cw;
+            for (int x = 0; x < cw; x++)
+                workMask[dstRow + x] = job.FullMask[srcRow + x];
+        }
+        int workRadius = Math.Clamp(Math.Min(cw, ch) / 100, 2, 12);
+        BlurMask(workMask, cw, ch, workRadius);
+
+        var workResult = (byte[])job.OriginalBgra.Clone();
+        int workStride = job.OriginalWidth * 4;
+        for (int y = 0; y < ch; y++)
+        {
+            int srcRow = y * cw;
+            int dstRow = (job.CropY + y) * workStride + job.CropX * 4;
+            for (int x = 0; x < cw; x++)
+            {
+                float alpha = Math.Clamp(workMask[srcRow + x] / 255f, 0f, 1f);
+                if (alpha <= 0.001f) continue;
+                int si = (srcRow + x) * 4;
+                int di = dstRow + x * 4;
+                float inv = 1f - alpha;
+                workResult[di] = (byte)Math.Round(cropRestored[si] * alpha + workResult[di] * inv);
+                workResult[di + 1] = (byte)Math.Round(cropRestored[si + 1] * alpha + workResult[di + 1] * inv);
+                workResult[di + 2] = (byte)Math.Round(cropRestored[si + 2] * alpha + workResult[di + 2] * inv);
+                workResult[di + 3] = 255;
+            }
+        }
+
+        var (originalBgra, ow, oh) = ToBgra32(originalSource);
+        var result = (byte[])originalBgra.Clone();
+        if (originalMask is null || originalMask.Length == 0 || originalWidth != ow || originalHeight != oh)
+        {
+            var untouched = EncodePng(result, ow, oh);
+            return (untouched, ImageLoader.FromBytes(untouched) ?? throw new InvalidOperationException("修复结果解码失败"));
+        }
+
+        // 把工作尺寸的结果放大回原始未缩放尺寸，再按原始遮罩只回贴操作区域
+        byte[] restoredFull = job.OriginalWidth == ow && job.OriginalHeight == oh
+            ? workResult
+            : ResizeBgra(workResult, job.OriginalWidth, job.OriginalHeight, 0, 0,
+                job.OriginalWidth, job.OriginalHeight, ow, oh);
+
+        var targetMask = new float[ow * oh];
+        for (int i = 0; i < targetMask.Length; i++)
+            targetMask[i] = originalMask[i];
+        int feather = Math.Clamp(Math.Min(ow, oh) / 150, 2, 12);
+        BlurMask(targetMask, ow, oh, feather);
+        // 羽化只向遮罩内部收敛：原始遮罩之外 alpha 必须严格为 0，确保遮罩外像素 100% 保持原样、不发生任何渗色
+        for (int i = 0; i < targetMask.Length; i++)
+            targetMask[i] = originalMask[i] == 0 ? 0f : targetMask[i] * (originalMask[i] / 255f);
+
+        for (int i = 0, p = 0; i < targetMask.Length; i++, p += 4)
+        {
+            float alpha = Math.Clamp(targetMask[i] / 255f, 0f, 1f);
+            if (alpha <= 0.001f) continue;
+            float inv = 1f - alpha;
+            result[p] = (byte)Math.Round(restoredFull[p] * alpha + result[p] * inv);
+            result[p + 1] = (byte)Math.Round(restoredFull[p + 1] * alpha + result[p + 1] * inv);
+            result[p + 2] = (byte)Math.Round(restoredFull[p + 2] * alpha + result[p + 2] * inv);
+            result[p + 3] = 255;
+        }
+
+        var finalPng = EncodePng(result, ow, oh);
+        var finalImage = ImageLoader.FromBytes(finalPng)
+                         ?? throw new InvalidOperationException("修复结果解码失败");
+        return (finalPng, finalImage);
+    }
+
+    /// <summary>把 0–255 灰度遮罩重采样到新的宽高（供输入缩放后继续按遮罩裁剪使用）。</summary>
+    public static byte[] ResizeMaskPixels(byte[] mask, int srcW, int srcH, int dstW, int dstH)
+    {
+        if (srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) return Array.Empty<byte>();
+        if (srcW == dstW && srcH == dstH) return (byte[])mask.Clone();
+        var dst = new byte[dstW * dstH];
+        for (int y = 0; y < dstH; y++)
+        {
+            double sy = (y + 0.5) * srcH / dstH - 0.5;
+            int y0 = Math.Clamp((int)Math.Floor(sy), 0, srcH - 1);
+            int y1 = Math.Clamp(y0 + 1, 0, srcH - 1);
+            double fy = Math.Clamp(sy - Math.Floor(sy), 0.0, 1.0);
+            for (int x = 0; x < dstW; x++)
+            {
+                double sx = (x + 0.5) * srcW / dstW - 0.5;
+                int x0 = Math.Clamp((int)Math.Floor(sx), 0, srcW - 1);
+                int x1 = Math.Clamp(x0 + 1, 0, srcW - 1);
+                double fx = Math.Clamp(sx - Math.Floor(sx), 0.0, 1.0);
+                double top = mask[y0 * srcW + x0] * (1 - fx) + mask[y0 * srcW + x1] * fx;
+                double bottom = mask[y1 * srcW + x0] * (1 - fx) + mask[y1 * srcW + x1] * fx;
+                dst[y * dstW + x] = (byte)Math.Round(top * (1 - fy) + bottom * fy);
+            }
+        }
+        return dst;
+    }
+
     /// <summary>按比例缩放整张图片（目标尺寸对齐到 16 的倍数），用于图生图输入缩放。</summary>
     public static (byte[] PngBytes, BitmapImage Image) Resize(BitmapSource source, double scale)
     {
@@ -185,10 +298,77 @@ public static class InpaintImageProcessor
         return maxX < 0 ? null : (minX, minY, maxX, maxY);
     }
 
-    private static int Align16(double value, int max)
+    private static int Align16(double value, int max) => AlignToMultiple(value, max, 16);
+
+    private static int AlignToMultiple(double value, int max, int multiple)
     {
-        int aligned = Math.Max(16, (int)Math.Round(value / 16.0) * 16);
-        return Math.Min(aligned, Math.Max(16, max));
+        int step = Math.Max(1, multiple);
+        int aligned = Math.Max(step, (int)Math.Round(value / step) * step);
+        int cap = Math.Max(step, max / step * step);
+        return Math.Min(aligned, cap);
+    }
+
+    /// <summary>
+    /// 把遮罩图片（PNG 字节，任意尺寸）解码并转换为与原图同尺寸的 0–255 灰度遮罩像素。
+    /// 供 Qwen 局部重绘 / 元素移除使用：既支持手绘遮罩，也支持用户上传的遮罩图。
+    /// </summary>
+    public static byte[] MaskPixelsFromImage(byte[] maskPng, int width, int height)
+    {
+        if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
+        var bitmap = ImageLoader.FromBytes(maskPng)
+                     ?? throw new InvalidOperationException("遮罩图解码失败");
+        var (bgra, mw, mh) = ToBgra32(bitmap);
+        var result = new byte[width * height];
+        if (mw == width && mh == height)
+        {
+            for (int i = 0; i < result.Length; i++)
+                result[i] = bgra[i * 4 + 2]; // 遮罩按红色通道解析（白 = 操作区域）
+            return result;
+        }
+        for (int y = 0; y < height; y++)
+        {
+            int sy = Math.Clamp((int)((y + 0.5) * mh / height), 0, mh - 1);
+            for (int x = 0; x < width; x++)
+            {
+                int sx = Math.Clamp((int)((x + 0.5) * mw / width), 0, mw - 1);
+                result[y * width + x] = bgra[(sy * mw + sx) * 4 + 2];
+            }
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// 在裁剪图的遮罩区域叠加半透明纯绿色（默认不透明度 0.4），供 Qwen 元素移除工作流按提示「移除绿色区域」采样。
+    /// 裁剪图与遮罩图应具有相同像素尺寸。
+    /// </summary>
+    public static byte[] MarkMaskGreen(byte[] imagePng, byte[] maskPng, double opacity = 0.4)
+    {
+        var image = ImageLoader.FromBytes(imagePng)
+                    ?? throw new InvalidOperationException("裁剪图解码失败");
+        var maskBitmap = ImageLoader.FromBytes(maskPng)
+                         ?? throw new InvalidOperationException("裁剪遮罩解码失败");
+        var (pixels, width, height) = ToBgra32(image);
+        var (maskPixels, mw, mh) = ToBgra32(maskBitmap);
+        double strength = Math.Clamp(opacity, 0.05, 1.0);
+
+        for (int y = 0; y < height; y++)
+        {
+            int my = Math.Clamp((int)((y + 0.5) * mh / height), 0, mh - 1);
+            for (int x = 0; x < width; x++)
+            {
+                int mx = Math.Clamp((int)((x + 0.5) * mw / width), 0, mw - 1);
+                float m = maskPixels[(my * mw + mx) * 4 + 2] / 255f * (float)strength;
+                if (m <= 0.001f) continue;
+                int di = (y * width + x) * 4;
+                float inv = 1f - m;
+                // BGRA：绿色 = (B 0, G 255, R 0)
+                pixels[di] = (byte)Math.Round(pixels[di] * inv);
+                pixels[di + 1] = (byte)Math.Round(pixels[di + 1] * inv + 255f * m);
+                pixels[di + 2] = (byte)Math.Round(pixels[di + 2] * inv);
+                pixels[di + 3] = 255;
+            }
+        }
+        return EncodePng(pixels, width, height);
     }
 
     private static (byte[] Bgra, int Width, int Height) ToBgra32(BitmapSource source)

@@ -248,35 +248,6 @@
                             </Canvas>
                         </Grid>
 
-                        <!-- 对比模式标签：明确左右两侧分别是谁，并附带像素尺寸 -->
-                        <Grid IsHitTestVisible="False"
-                              Visibility="{Binding IsCompareMode, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14"
-                                    Padding="10,6" CornerRadius="9" Background="{DynamicResource OverlayBrush}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding FirstPassLabel, FallbackValue=对比原图}"
-                                               FontSize="10.5" Foreground="#FFFFFF" FontWeight="SemiBold"/>
-                                    <TextBlock x:Name="CompareLeftSize" FontSize="10" Foreground="#D9FFFFFF"
-                                               Margin="0,2,0,0"/>
-                                </StackPanel>
-                            </Border>
-                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14"
-                                    Padding="10,6" CornerRadius="9" Background="{DynamicResource OverlayBrush}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding SecondPassLabel, FallbackValue=结果}"
-                                               FontSize="10.5" Foreground="#FFFFFF" FontWeight="SemiBold"
-                                               HorizontalAlignment="Right"/>
-                                    <TextBlock x:Name="CompareRightSize" FontSize="10" Foreground="#D9FFFFFF"
-                                               Margin="0,2,0,0" HorizontalAlignment="Right"/>
-                                </StackPanel>
-                            </Border>
-                            <Border x:Name="CompareRatioHint" HorizontalAlignment="Center" VerticalAlignment="Top"
-                                    Padding="9,5" CornerRadius="8" Background="{DynamicResource OverlayBrush}"
-                                    Visibility="Collapsed">
-                                <TextBlock Text="画幅比例不同 · 已等比完整显示" FontSize="10" Foreground="#FFFFFF"/>
-                            </Border>
-                        </Grid>
-
                         <!-- 空状态 -->
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
                                     IsHitTestVisible="False"

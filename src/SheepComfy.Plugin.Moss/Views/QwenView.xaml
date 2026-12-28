@@ -494,7 +494,7 @@
                                                InfoText="{Binding SourceInfo}"
                                                PlaceholderIcon="&#xE740;"
                                                PlaceholderTitle="选择一张原图向外扩展"
-                                               PlaceholderHint="向外延展画面边缘，成品尺寸 = 原图 + 四向扩展像素"
+                                               PlaceholderHint="向外延展画面边缘，成品尺寸 = 输入缩放后的图像 + 四向扩展像素"
                                                PickHistory="PickSourceHistory_Click"
                                                PickDisk="PickSourceDisk_Click"
                                                Delete="DeleteSourceImage_Click"/>
@@ -575,7 +575,8 @@
                                 <Grid Margin="2,10,0,0">
                                     <StackPanel VerticalAlignment="Center" Margin="0,0,96,0">
                                         <TextBlock Text="{Binding OutpaintCanvasText}" FontSize="11.5" FontWeight="Medium"
-                                                   Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                                   Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"
+                                                   ToolTip="{Binding OutpaintSummary}"/>
                                         <TextBlock Text="拖拽画布边缘或四角控制外扩范围" FontSize="10"
                                                    Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                     </StackPanel>
@@ -620,12 +621,12 @@
                                                PickDisk="PickSourceDisk_Click"
                                                Delete="DeleteSourceImage_Click"/>
 
-                        <!-- 输入缩放条：统一放在输入图像正下方 -->
-                        <local:InputScalePanel DataContext="{Binding Size}"/>
+                        <!-- 输入缩放条：统一放在输入图像正下方（缩放后的图像作为移除处理输入，最终仍回贴未缩放原图） -->
+                        <local:InputScalePanel DataContext="{Binding Size}" Margin="0,0,0,8"/>
 
                         <TextBlock Text="遮罩" Style="{StaticResource TextLabel}" Margin="2,0,0,0"
                                    ToolTip="在独立窗口中涂抹或框选需要移除的区域"/>
-                        <local:MaskDrawCard Margin="0,0,0,10"
+                        <local:MaskDrawCard Margin="0,0,0,8"
                                             HasSource="{Binding HasSourceImage}"
                                             HasMask="{Binding HasMaskImage}"
                                             SourceImage="{Binding SourceImage}"
@@ -633,9 +634,9 @@
                                             Hint="{Binding MaskDrawHint}"
                                             DrawMask="OpenQwenMaskEditor_Click"
                                             ClearMask="ClearQwenMask_Click"/>
-
-                        <!-- 输出尺寸（按比例+分辨率，或指定宽高） -->
-                        <local:ImageSizePanel DataContext="{Binding Size}"/>
+                        <TextBlock Text="可调整输入缩放（仅影响处理分辨率）；按缩放后的输入图进行移除，完成后回贴到未缩放的原始图像，输出与原图同尺寸，遮罩外像素保持原样。"
+                                   Style="{StaticResource TextCaption}" FontSize="10.5"
+                                   Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,10" TextWrapping="Wrap"/>
 
                         <TextBlock Text="提示词" Style="{StaticResource TextLabel}"/>
                         <Grid Margin="0,0,0,10">
@@ -671,12 +672,12 @@
                                                PickDisk="PickSourceDisk_Click"
                                                Delete="DeleteSourceImage_Click"/>
 
-                        <!-- 输入缩放条：统一放在输入图像正下方 -->
-                        <local:InputScalePanel DataContext="{Binding Size}"/>
+                        <!-- 输入缩放条：统一放在输入图像正下方（缩放后的图像作为重绘处理输入，最终仍回贴未缩放原图） -->
+                        <local:InputScalePanel DataContext="{Binding Size}" Margin="0,0,0,8"/>
 
                         <TextBlock Text="遮罩" Style="{StaticResource TextLabel}" Margin="2,0,0,0"
                                    ToolTip="在独立窗口中涂抹或框选需要重绘的区域"/>
-                        <local:MaskDrawCard Margin="0,0,0,10"
+                        <local:MaskDrawCard Margin="0,0,0,8"
                                             HasSource="{Binding HasSourceImage}"
                                             HasMask="{Binding HasMaskImage}"
                                             SourceImage="{Binding SourceImage}"
@@ -684,9 +685,9 @@
                                             Hint="{Binding MaskDrawHint}"
                                             DrawMask="OpenQwenMaskEditor_Click"
                                             ClearMask="ClearQwenMask_Click"/>
-
-                        <!-- 输出尺寸（按比例+分辨率，或指定宽高） -->
-                        <local:ImageSizePanel DataContext="{Binding Size}"/>
+                        <TextBlock Text="可调整输入缩放（仅影响处理分辨率）；按缩放后的输入图局部采样重绘（整图作上下文参考），完成后回贴到未缩放的原始图像，输出与原图同尺寸，遮罩外像素保持原样。"
+                                   Style="{StaticResource TextCaption}" FontSize="10.5"
+                                   Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,10" TextWrapping="Wrap"/>
 
                         <TextBlock Text="提示词" Style="{StaticResource TextLabel}"/>
                         <Grid Margin="0,0,0,10">

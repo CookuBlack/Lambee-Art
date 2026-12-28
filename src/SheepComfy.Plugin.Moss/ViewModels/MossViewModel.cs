@@ -64,7 +64,7 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
     private readonly WorkflowTemplate _depthTemplate;
     private readonly WorkflowTemplate _edgeTemplate;
     private readonly string _clientId = Guid.NewGuid().ToString("N");
-    private string _currentPromptId = string.Empty;
+    private volatile string _currentPromptId = string.Empty;
     private ObjectInfoResponse? _objectInfo;
 
     // 图生图：提交时上传参考图，完成后用参考图做「原图 / 结果」对比
@@ -3476,7 +3476,9 @@ public sealed class MossViewModel : ViewModelBase, IResultPreviewViewModel, IRes
     /// <summary>接收采样过程的实时预览帧：只解码最新一帧，旧的未处理帧直接丢弃。</summary>
     private void OnPreviewFrame(object? sender, PreviewFrame frame)
     {
-        if (frame.PromptId != _currentPromptId) return;
+        var activePromptId = _currentPromptId;
+        if (!IsGenerating || string.IsNullOrEmpty(activePromptId) || string.IsNullOrEmpty(frame.PromptId)
+            || frame.PromptId != activePromptId) return;
 
         Volatile.Write(ref _pendingPreview, frame);
         if (Interlocked.CompareExchange(ref _previewWorkerBusy, 1, 0) != 0) return;

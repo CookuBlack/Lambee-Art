@@ -133,8 +133,9 @@ public partial class QwenView : UserControl
             vm.StatusMessage = "请先选择一张原图，再设置扩展区域";
             return;
         }
+        var (baseW, baseH) = vm.OutpaintBasePixelSize;
         var window = new OutpaintEditorWindow(vm.SourceImage,
-            vm.OutpaintLeft, vm.OutpaintTop, vm.OutpaintRight, vm.OutpaintBottom);
+            vm.OutpaintLeft, vm.OutpaintTop, vm.OutpaintRight, vm.OutpaintBottom, baseW, baseH);
         var owner = Window.GetWindow(this);
         if (owner is not null) window.Owner = owner;
         if (window.ShowDialog() != true) return;

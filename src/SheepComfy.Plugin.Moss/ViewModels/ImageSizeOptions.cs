@@ -87,6 +87,29 @@ public sealed class ImageSizeOptions : ViewModelBase
     }
 
     /// <summary>
+    /// 载入参考图（或切换到图生图类模式）时，把输出自动切换为「原图比例 + 默认 1MP」。
+    /// 避免沿用文生图阶段选过的竖屏/方图比例，把横版参考图硬拉伸后导致图生图完全不参考原图。
+    /// </summary>
+    public void PreferSourceAspectRatio(double megapixels = 1.0)
+    {
+        if (!_includeSourceRatio || !_hasSource) return;
+        _useCustomSize = false;
+        _useSourceSize = false;
+        _aspectAuto = true;
+        _aspectRatio = SourceAspectRatio;
+        _megapixels = Math.Round(Math.Clamp(megapixels, 0.1, 4.0), 2);
+        _megapixelsAuto = false;
+        OnPropertyChanged(nameof(AspectRatio));
+        OnPropertyChanged(nameof(Megapixels));
+        OnPropertyChanged(nameof(UseSourceSize));
+        OnPropertyChanged(nameof(UseCustomSize));
+        OnPropertyChanged(nameof(IsSourceSizeMode));
+        OnPropertyChanged(nameof(IsRatioMode));
+        OnPropertyChanged(nameof(IsCustomMode));
+        NotifySizeChanged();
+    }
+
+    /// <summary>
     /// 启用 / 停用原图相关能力（「原图比例」与「原图尺寸」），如文生图模式没有原图，两者都不应出现。
     /// 停用时会临时记住原图尺寸/比例选择，重新启用后自动恢复。
     /// </summary>

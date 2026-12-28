@@ -26,6 +26,13 @@ public partial class ImageViewerWindow : Window
         InitializeComponent();
         PreviewKeyDown += OnPreviewKeyDown;
         MouseLeftButtonUp += Window_MouseLeftButtonUp;
+        Loaded += (_, _) =>
+        {
+            // 确保模态窗口立即获得焦点，首次点击无需额外激活
+            Activate();
+            Focus();
+            Keyboard.Focus(this);
+        };
     }
 
     /// <summary>以模态方式展示图片。</summary>
@@ -88,6 +95,13 @@ public partial class ImageViewerWindow : Window
     {
         e.Handled = true;
 
+        // 点击图像外的暗色留白：单次点击直接关闭
+        if (!IsPointInsideDisplayedImage(e.GetPosition(Stage)))
+        {
+            Close();
+            return;
+        }
+
         if (e.ClickCount == 2)
         {
             Scale.ScaleX = Scale.ScaleY = 1;
@@ -136,7 +150,35 @@ public partial class ImageViewerWindow : Window
         if (Stage.IsMouseCaptured) Stage.ReleaseMouseCapture();
     }
 
+    /// <summary>判断鼠标是否落在当前缩放/平移后实际显示的图像矩形内；图像外区域单次点击即关闭。</summary>
+    private bool IsPointInsideDisplayedImage(Point point)
+    {
+        var stageW = Stage.ActualWidth;
+        var stageH = Stage.ActualHeight;
+        if (stageW <= 0 || stageH <= 0) return false;
+        if (ViewerImage.Source is not BitmapSource bitmap || bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0)
+            return false;
+
+        var fit = Math.Min(stageW / bitmap.PixelWidth, stageH / bitmap.PixelHeight);
+        var contentW = bitmap.PixelWidth * fit;
+        var contentH = bitmap.PixelHeight * fit;
+        var left = (stageW - contentW) / 2;
+        var top = (stageH - contentH) / 2;
+        var scale = Math.Max(0.0001, Scale.ScaleX);
+
+        // 变换顺序：先平移，再绕画面中心缩放
+        var imageX = (point.X - stageW / 2) / scale + stageW / 2 - Translate.X;
+        var imageY = (point.Y - stageH / 2) / scale + stageH / 2 - Translate.Y;
+        return imageX >= left && imageX <= left + contentW && imageY >= top && imageY <= top + contentH;
+    }
+
     private void Backdrop_Click(object sender, MouseButtonEventArgs e) => Close();
+
+    private void CloseButton_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        Close();
+    }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -32,6 +32,12 @@ public partial class ZImageView : UserControl
 
     private void ModeNav_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateModeIndicator(false);
 
+    private void ControlPreview_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (DataContext is ZImageViewModel vm && vm.OpenControlPreviewCommand.CanExecute(null))
+            vm.OpenControlPreviewCommand.Execute(null);
+    }
+
     private void ModeRadio_Checked(object sender, RoutedEventArgs e)
     {
         if (!IsLoaded) return;

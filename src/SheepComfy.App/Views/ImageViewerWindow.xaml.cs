@@ -39,6 +39,10 @@ public partial class ImageViewerWindow : Window
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        // 模态窗口弹出时确保立刻拿到键盘/鼠标焦点，避免首次点击仅用于激活窗口
+        Activate();
+        Focus();
+        Keyboard.Focus(this);
         if (!SystemParameters.ClientAreaAnimation) return;
 
         // 全屏查看器登场：背景柔和淡入，画面小幅上浮，避免瞬间硬切到全屏
@@ -62,18 +66,38 @@ public partial class ImageViewerWindow : Window
     private void CloseAnimated()
     {
         if (_closing) return;
-        if (!SystemParameters.ClientAreaAnimation || !IsLoaded)
-        {
-            Close();
-            return;
-        }
         _closing = true;
-        var fade = new DoubleAnimation(Root.Opacity, 0, TimeSpan.FromMilliseconds(150))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn }
-        };
-        fade.Completed += (_, _) => Close();
-        Root.BeginAnimation(OpacityProperty, fade);
+        // 关闭不再等待动画 Completed：淡出动画遇到窗口失焦/系统关闭动画时会延迟或丢失回调，
+        // 表现为需要再点一次关闭。直接 Close() 保证单击一次立即关闭。
+        Close();
+    }
+
+    private void CloseButton_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        CloseAnimated();
+    }
+
+    /// <summary>判断鼠标是否落在当前缩放/平移后真正显示出来的图像矩形内；图像外的暗色留白单次点击即关闭。</summary>
+    private bool IsPointInsideDisplayedImage(Point point)
+    {
+        var stageW = Stage.ActualWidth;
+        var stageH = Stage.ActualHeight;
+        if (stageW <= 0 || stageH <= 0) return false;
+        if (ViewerImage.Source is not BitmapSource bitmap || bitmap.PixelWidth <= 0 || bitmap.PixelHeight <= 0)
+            return false;
+
+        var fit = Math.Min(stageW / bitmap.PixelWidth, stageH / bitmap.PixelHeight);
+        var contentW = bitmap.PixelWidth * fit;
+        var contentH = bitmap.PixelHeight * fit;
+        var left = (stageW - contentW) / 2;
+        var top = (stageH - contentH) / 2;
+        var scale = Math.Max(0.0001, Scale.ScaleX);
+
+        // 变换顺序：先绕画面中心缩放，再平移屏幕像素
+        var imageX = (point.X - stageW / 2 - Translate.X) / scale + stageW / 2;
+        var imageY = (point.Y - stageH / 2 - Translate.Y) / scale + stageH / 2;
+        return imageX >= left && imageX <= left + contentW && imageY >= top && imageY <= top + contentH;
     }
 
     /// <summary>以模态方式展示图片，并可指定标题。</summary>
@@ -257,6 +281,14 @@ public partial class ImageViewerWindow : Window
     private void Image_Click(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
+        if (_closing) return;
+
+        // 点击图像外的暗色背景：单次点击直接关闭（与主流看图工具一致）
+        if (!IsPointInsideDisplayedImage(e.GetPosition(Stage)))
+        {
+            CloseAnimated();
+            return;
+        }
 
         if (e.ClickCount == 2)
         {

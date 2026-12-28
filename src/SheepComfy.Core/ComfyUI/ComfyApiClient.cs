@@ -464,9 +464,13 @@ public sealed class ComfyApiClient : IComfyClient, IDisposable
             Array.Copy(data, offset, imageBytes, 0, imageBytes.Length);
             if (imageBytes.Length == 0) return;
 
-            if (promptId.Length == 0)
+            lock (_lock)
             {
-                lock (_lock) promptId = _activePromptId;
+                if (promptId.Length == 0) promptId = _activePromptId;
+                // 只转发当前活动任务的预览帧。队列切换后上一笔任务的迟到帧、
+                // 或后端被外部客户端触发产生的预览一律丢弃，避免串到当前插件的预览舞台。
+                if (string.IsNullOrEmpty(promptId) || !string.Equals(promptId, _activePromptId, StringComparison.Ordinal))
+                    return;
             }
 
             int step = 0;

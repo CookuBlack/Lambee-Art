@@ -28,7 +28,7 @@ public sealed class MainViewModel : ViewModelBase
     private readonly QueueViewModel _queueVm;
     private readonly GalleryViewModel _galleryVm;
     private readonly ImageCompareViewModel _compareVm;
-    private readonly SettingsViewModel _settingsVm;
+    private SettingsViewModel? _settingsVm;
     private readonly HomeViewModel _homeVm;
     private readonly ResourceMonitorViewModel _resourceVm;
     private readonly GuideViewModel _guideVm;
@@ -119,6 +119,9 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>主窗口显示后启动后台资源采样（只启动一次）。</summary>
     public void StartResourceMonitor() => _resourceVm.Start();
 
+    /// <summary>设置页首次打开时才构建，避免模型目录检测与回收站扫描拖慢启动。</summary>
+    private SettingsViewModel SettingsVm => _settingsVm ??= new SettingsViewModel(_services, RebuildNavigation, _resourceVm);
+
     private bool _isNavPinned = true;
     /// <summary>导航栏是否被固定（默认展开固定，用户可点图钉收起）。</summary>
     public bool IsNavPinned
@@ -190,7 +193,6 @@ public sealed class MainViewModel : ViewModelBase
         _queueVm = new QueueViewModel(services);
         _galleryVm = new GalleryViewModel(services, id => _ = NavigateByIdAsync(id), ShowToast, _compareVm);
         _resourceVm = new ResourceMonitorViewModel(services, ShowToast);
-        _settingsVm = new SettingsViewModel(services, RebuildNavigation, _resourceVm);
         _homeVm = new HomeViewModel(services, id => _ = NavigateByIdAsync(id), ShowToast);
         _guideVm = new GuideViewModel(services);
         _guideVm.SettingsTabRequested += tab => _ = OpenSettingsTabAsync(tab);
@@ -486,9 +488,9 @@ public sealed class MainViewModel : ViewModelBase
 
             case NavigationKind.Settings:
                 CurrentTitle = Loc.T("设置");
-                _settingsVm.SyncPlugins();
-                _settingsVm.RefreshWorkflowParameters();
-                CurrentView = GetCachedView("__settings", () => new SettingsView { DataContext = _settingsVm });
+                SettingsVm.SyncPlugins();
+                SettingsVm.RefreshWorkflowParameters();
+                CurrentView = GetCachedView("__settings", () => new SettingsView { DataContext = SettingsVm });
                 break;
 
             case NavigationKind.Plugin:

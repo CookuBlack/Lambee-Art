@@ -62,17 +62,7 @@
                           VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                           core:AutoHideScrollBar.Enable="True">
                 <StackPanel>
-                    <TextBlock Text="图像放大" Style="{StaticResource TextTitle}"/>
-                    <Border Background="{DynamicResource InputBackground}" CornerRadius="9"
-                            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
-                            Padding="10,6" Margin="0,8,0,14" HorizontalAlignment="Left">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8A5;" FontFamily="Segoe MDL2 Assets" FontSize="11"
-                                       Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                            <TextBlock Text="Kandinsky ImageSR 2.0 · AI 超分辨率放大" FontSize="10"
-                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
-                        </StackPanel>
-                    </Border>
+                    <TextBlock Text="图像放大" Style="{StaticResource TextTitle}" Margin="0,0,0,12"/>
 
                     <!-- 参考图 -->
                     <TextBlock Text="参考图" Style="{StaticResource TextLabel}" Margin="2,0,0,8"/>

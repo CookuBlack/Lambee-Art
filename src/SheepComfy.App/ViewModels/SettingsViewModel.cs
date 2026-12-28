@@ -140,8 +140,9 @@ public sealed class SettingsViewModel : ViewModelBase
             return;
         s.BackendStartMode = mode;
         s.AutoStartBackend = auto;
-        // 只落盘，不触发全局 SettingsChanged，避免切换瞬间触发插件重载/后端探测
+        // 先静默落盘，再延迟应用：切到手动模式时立即停止由本软件自动拉起的后端，切回自动模式时按需拉起后端。
         _services.Settings.SaveQuiet();
+        ScheduleBackendApply(80);
     }
 
     private bool _loading;

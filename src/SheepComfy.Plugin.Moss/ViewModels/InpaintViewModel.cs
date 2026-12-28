@@ -57,7 +57,7 @@ public sealed class InpaintViewModel : ViewModelBase, IResultPreviewViewModel, I
     public IReadOnlyList<string> ReusableGalleryFolders => ImageSaveSettings.GetReusableGalleryFolders(_context);
     private readonly WorkflowTemplate _unetTemplate;
     private readonly string _clientId = Guid.NewGuid().ToString("N");
-    private string _currentPromptId = string.Empty;
+    private volatile string _currentPromptId = string.Empty;
     private ObjectInfoResponse? _objectInfo;
 
     // 当前修复任务：提交后暂存裁剪信息与遮罩，完成后把修复图贴回原图
@@ -238,11 +238,28 @@ public sealed class InpaintViewModel : ViewModelBase, IResultPreviewViewModel, I
         _inpaintMaskWidth = image.PixelWidth;
         _inpaintMaskHeight = image.PixelHeight;
         InpaintSourceImage = image;
+        ClearDisplayedOutput();
         OnPropertyChanged(nameof(InpaintImageInfo));
         OnPropertyChanged(nameof(HasInpaintMask));
         OnPropertyChanged(nameof(InpaintMaskHint));
         InpaintMaskChanged?.Invoke(this, EventArgs.Empty);
         StatusMessage = "已加载图片，请涂抹需要修复的面部区域";
+    }
+
+    /// <summary>
+    /// 切换原图时清空上一张图的结果、对比状态与实时预览，
+    /// 避免左侧已经是新原图、右侧却仍停留在上一次任务画面的串图问题。
+    /// </summary>
+    private void ClearDisplayedOutput()
+    {
+        Interlocked.Increment(ref _previewEpoch);
+        Interlocked.Exchange(ref _pendingPreview, null);
+        LivePreviewImage = null;
+        SelectedRecent = null;
+        ResultImage = null;
+        FirstPassImage = null;
+        IsCompareMode = false;
+        IsShowingFirstPass = false;
     }
 
     /// <summary>删除原图并清空遮罩，恢复空态导入。</summary>
@@ -257,6 +274,7 @@ public sealed class InpaintViewModel : ViewModelBase, IResultPreviewViewModel, I
         _inpaintMaskWidth = 0;
         _inpaintMaskHeight = 0;
         _inpaintImageName = string.Empty;
+        ClearDisplayedOutput();
         OnPropertyChanged(nameof(HasInpaintImage));
         OnPropertyChanged(nameof(InpaintImageInfo));
         OnPropertyChanged(nameof(HasInpaintMask));
@@ -1091,7 +1109,13 @@ public sealed class InpaintViewModel : ViewModelBase, IResultPreviewViewModel, I
 
     private void OnPreviewFrame(object? sender, PreviewFrame frame)
     {
-        if (frame.PromptId != _currentPromptId) return;
+        // 只接收“当前正在运行的这一笔任务”的预览帧：
+        // 任务尚未拿到 PromptId、已结束，或收到上一笔任务的迟到预览时一律丢弃，
+        // 避免面部修复页先闪出其他插件/上一任务的旧画面。
+        var activePromptId = _currentPromptId;
+        if (!IsGenerating || string.IsNullOrEmpty(activePromptId)
+            || string.IsNullOrEmpty(frame.PromptId) || frame.PromptId != activePromptId)
+            return;
 
         Volatile.Write(ref _pendingPreview, frame);
         if (Interlocked.CompareExchange(ref _previewWorkerBusy, 1, 0) != 0) return;
@@ -1193,6 +1217,7 @@ public sealed class InpaintViewModel : ViewModelBase, IResultPreviewViewModel, I
             }
 
             Progress = outcome.Success ? 100 : 0;
+            _currentPromptId = string.Empty;
             IsGenerating = false;
             if (!outcome.Success)
                 StatusMessage = outcome.ErrorMessage?.Contains("中断", StringComparison.Ordinal) == true

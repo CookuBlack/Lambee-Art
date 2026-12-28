@@ -62,11 +62,14 @@ public partial class OutpaintEditorWindow : Window
     private double _settleFromScale, _settleFromCx, _settleFromCy;
     private double _settleToScale, _settleToCx, _settleToCy;
 
-    public OutpaintEditorWindow(BitmapImage image, int left, int top, int right, int bottom)
+    public OutpaintEditorWindow(BitmapImage image, int left, int top, int right, int bottom,
+        int baseWidth = 0, int baseHeight = 0)
     {
         InitializeComponent();
         _image = image;
-        _draft = new OutpaintDraft(image.PixelWidth, image.PixelHeight, left, top, right, bottom);
+        var bw = baseWidth > 0 ? baseWidth : image.PixelWidth;
+        var bh = baseHeight > 0 ? baseHeight : image.PixelHeight;
+        _draft = new OutpaintDraft(bw, bh, left, top, right, bottom);
         _draft.PropertyChanged += OnDraftPropertyChanged;
         DataContext = _draft;
 
@@ -213,8 +216,8 @@ public partial class OutpaintEditorWindow : Window
     {
         var vw = StageCanvas.ActualWidth;
         var vh = StageCanvas.ActualHeight;
-        var srcW = (double)_image.PixelWidth;
-        var srcH = (double)_image.PixelHeight;
+        var srcW = (double)_draft.SourceWidth;
+        var srcH = (double)_draft.SourceHeight;
         var totalW = srcW + _draft.Left + _draft.Right;
         var totalH = srcH + _draft.Top + _draft.Bottom;
 
@@ -231,7 +234,7 @@ public partial class OutpaintEditorWindow : Window
     {
         var vw = StageCanvas.ActualWidth;
         var vh = StageCanvas.ActualHeight;
-        if (vw < 60 || vh < 60 || _image.PixelWidth <= 0 || _image.PixelHeight <= 0) return;
+        if (vw < 60 || vh < 60 || _draft.SourceWidth <= 0 || _draft.SourceHeight <= 0) return;
 
         CancelSettle(false);
         ComputeTargetLayout(out var scale, out var cx, out var cy);
@@ -242,8 +245,8 @@ public partial class OutpaintEditorWindow : Window
     private void RenderLayout(double scale, double cx, double cy)
     {
         if (scale <= 0) return;
-        var srcW = (double)_image.PixelWidth;
-        var srcH = (double)_image.PixelHeight;
+        var srcW = (double)_draft.SourceWidth;
+        var srcH = (double)_draft.SourceHeight;
         var totalW = srcW + _draft.Left + _draft.Right;
         var totalH = srcH + _draft.Top + _draft.Bottom;
 
@@ -506,8 +509,8 @@ public partial class OutpaintEditorWindow : Window
         var vh = StageCanvas.ActualHeight;
         if (vw < 60 || vh < 60) return;
 
-        var srcW = (double)_image.PixelWidth;
-        var srcH = (double)_image.PixelHeight;
+        var srcW = (double)_draft.SourceWidth;
+        var srcH = (double)_draft.SourceHeight;
         var totalW = srcW + _draft.Left + _draft.Right;
         var totalH = srcH + _draft.Top + _draft.Bottom;
         const double dragPad = 16;
@@ -587,8 +590,8 @@ public partial class OutpaintEditorWindow : Window
     private (int L, int T, int R, int B) ComputeLockedMargins(DragMode mode, double dx, double dy)
     {
         double q = (double)_draft.RatioW / _draft.RatioH;
-        double sw = _image.PixelWidth;
-        double sh = _image.PixelHeight;
+        double sw = _draft.SourceWidth;
+        double sh = _draft.SourceHeight;
         int sL = _dragStartLeft, sT = _dragStartTop, sR = _dragStartRight, sB = _dragStartBottom;
 
         if (mode is DragMode.Left or DragMode.Right)
@@ -896,15 +899,21 @@ public partial class OutpaintEditorWindow : Window
             set => SetSingleMargin(3, value);
         }
 
-        public string CanvasSummary => $"扩图后 {SourceWidth + _left + _right} × {SourceHeight + _top + _bottom} px";
-        public string SourceSummary => $"原图：{SourceWidth} × {SourceHeight} px";
+        public string CanvasSummary => $"扩图后 {CanvasWidth} × {CanvasHeight} px（16 对齐）";
+        public string SourceSummary => $"基础图：{SourceWidth} × {SourceHeight} px（输入缩放后）";
+        public int CanvasWidth => AlignUp16(SourceWidth + _left + _right);
+        public int CanvasHeight => AlignUp16(SourceHeight + _top + _bottom);
+        private static int AlignUp16(int value) => Math.Max(16, (value + 15) / 16 * 16);
         public string ResultSummary
         {
             get
             {
-                var w = SourceWidth + _left + _right;
-                var h = SourceHeight + _top + _bottom;
-                return $"左 {_left} · 上 {_top} · 右 {_right} · 下 {_bottom} px\n" +
+                var w = CanvasWidth;
+                var h = CanvasHeight;
+                // 画布宽高向上对齐 16，多出的对齐像素补到右 / 下，与主界面实际发送给工作流的边距一致
+                var actualRight = Math.Max(0, w - SourceWidth - _left);
+                var actualBottom = Math.Max(0, h - SourceHeight - _top);
+                return $"左 {_left} · 上 {_top} · 右 {actualRight} · 下 {actualBottom} px\n" +
                        $"扩图后：{w} × {h} px（{DescribeAspect(w, h)}）";
             }
         }

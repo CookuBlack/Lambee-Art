@@ -25,8 +25,9 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
     private const string DefaultUnet = "z-image-tubro-int8Convrot\\z_image_turbo_int8_convrot.safetensors";
     private const string DefaultClip = "qwen_3_4b_fp8_mixed_Zimage.safetensors";
     private const string DefaultVae = "ae.safetensors";
-    // Z-Image Turbo 以 CFG 1.0 蒸馏：负面条件不参与引导，默认留空（官方推荐）
-    private const string DefaultNegative = "";
+    private const string ControlPreviewPrefix = "zimage_control_preview";
+    // 预填基础负面提示词，避免负面提示词框默认为空；Z-Image Turbo CFG 为 1.0 时负面条件不参与引导，用户可自行精简或清空
+    private const string DefaultNegative = "低画质，模糊，畸变，文字水印，错误结构";
 
     private readonly IPluginContext _context;
     private readonly LivePreviewPump _previewPump;
@@ -62,7 +63,7 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
     private readonly WorkflowTemplate _i2iTemplate;
     private readonly WorkflowTemplate _controlTemplate;
     private readonly string _clientId = Guid.NewGuid().ToString("N");
-    private string _currentPromptId = string.Empty;
+    private volatile string _currentPromptId = string.Empty;
     private int _activeOutputWidth = 1024;
     private int _activeOutputHeight = 1024;
     private double _activeInputScale = 1.0;
@@ -74,6 +75,8 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
     private BitmapImage? _livePreviewImage;
     private string _activeModeLabel = "文生图";
     private BitmapImage? _pendingCompareSource;
+    private byte[]? _controlPreviewBytes;
+    private BitmapImage? _controlPreviewImage;
     private byte[]? _sourceBytes;
     private string _sourceFileName = "source.png";
 
@@ -106,6 +109,7 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
             OnPropertyChanged(nameof(CurrentPrompt));
             OnPropertyChanged(nameof(CurrentPromptCount));
             Size?.ApplySourceContext(_workMode != "t2i");
+            if (_workMode != "t2i" && HasSourceImage) Size?.PreferSourceAspectRatio(1.0);
         }
     }
     public bool IsT2IMode { get => _workMode == "t2i"; set { if (value) WorkMode = "t2i"; } }
@@ -260,18 +264,25 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
         _sourceFileName = string.IsNullOrWhiteSpace(fileName) ? "source.png" : fileName;
         SourceImage = bitmap;
         SourceInfo = w > 0 && h > 0 ? $"{Path.GetFileName(_sourceFileName)} · {w} × {h}" : Path.GetFileName(_sourceFileName);
-        if (w > 0 && h > 0) Size.SetSourceSize(w, h);
+        if (w > 0 && h > 0)
+        {
+            Size.SetSourceSize(w, h);
+            // 图生图 / 控制生图默认按参考图比例输出，避免沿用文生图竖屏比例把参考图拉伸
+            if (_workMode != "t2i") Size.PreferSourceAspectRatio(1.0);
+        }
         StatusMessage = "已加载参考图";
     }
 
     /// <summary>删除参考图，恢复空态导入。</summary>
     public void ClearSourceImage()
     {
-        if (_sourceBytes is null && SourceImage is null) return;
+        if (_sourceBytes is null && SourceImage is null && ControlPreviewImage is null) return;
         _sourceBytes = null;
         _sourceFileName = "source.png";
         SourceImage = null;
         SourceInfo = string.Empty;
+        _controlPreviewBytes = null;
+        ControlPreviewImage = null;
         StatusMessage = "已删除图片，可重新选择";
     }
 
@@ -441,6 +452,27 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
         ? string.Empty
         : $"{ResultImage.PixelWidth} × {ResultImage.PixelHeight} px";
 
+    // ===== 控制生图中间结果（Canny 边缘特征图） =====
+    public BitmapImage? ControlPreviewImage
+    {
+        get => _controlPreviewImage;
+        private set
+        {
+            if (!SetProperty(ref _controlPreviewImage, value)) return;
+            OnPropertyChanged(nameof(HasControlPreviewImage));
+            OnPropertyChanged(nameof(ControlPreviewInfo));
+            OnPropertyChanged(nameof(ControlPreviewTitle));
+            (OpenControlPreviewCommand as RelayCommand)?.RaiseCanExecuteChanged();
+            (SaveControlPreviewCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+    public bool HasControlPreviewImage => _controlPreviewImage is not null;
+    public string ControlPreviewLabel => "边缘特征图";
+    public string ControlPreviewTitle => $"中间结果 · {ControlPreviewLabel}";
+    public string ControlPreviewInfo => _controlPreviewImage is null
+        ? string.Empty
+        : $"{_controlPreviewImage.PixelWidth} × {_controlPreviewImage.PixelHeight} px";
+
     public IHistoryService History => _context.HistoryService;
 
     // ===== 命令 =====
@@ -449,6 +481,8 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
     public ICommand OpenPromptEditorCommand { get; }
     public ICommand OpenNegativePromptEditorCommand { get; }
     public ICommand OpenImageViewerCommand { get; }
+    public ICommand OpenControlPreviewCommand { get; }
+    public ICommand SaveControlPreviewCommand { get; }
     public ICommand CompareCommand { get; }
     public ICommand SelectRecentCommand { get; }
 
@@ -474,6 +508,8 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
         OpenPromptEditorCommand = new RelayCommand(_ => OpenPromptEditor());
         OpenNegativePromptEditorCommand = new RelayCommand(_ => OpenNegativePromptEditor());
         OpenImageViewerCommand = new RelayCommand(_ => OpenImageViewer(), _ => HasResultImage && !IsGenerating);
+        OpenControlPreviewCommand = new RelayCommand(_ => OpenControlPreview(), _ => ControlPreviewImage is not null);
+        SaveControlPreviewCommand = new RelayCommand(_ => SaveControlPreview(), _ => _controlPreviewBytes is not null);
         CompareCommand = new RelayCommand(_ => IsCompareMode = !IsCompareMode, _ => CanCompare);
         SelectRecentCommand = new RelayCommand(o =>
         {
@@ -591,6 +627,38 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
             Views.ImageViewerWindow.Show(Application.Current?.MainWindow, ResultImage, "Z-Image Turbo 生成结果");
     }
 
+    private void OpenControlPreview()
+    {
+        if (ControlPreviewImage is null) return;
+        Views.ImageViewerWindow.Show(Application.Current?.MainWindow, ControlPreviewImage, ControlPreviewTitle);
+    }
+
+    /// <summary>把控制生图的 Canny 中间图另存到磁盘。</summary>
+    private void SaveControlPreview()
+    {
+        if (_controlPreviewBytes is null) return;
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "保存中间图",
+            Filter = "PNG 图片|*.png|所有文件|*.*",
+            FileName = $"{ControlPreviewPrefix}_{DateTime.Now:yyyyMMdd_HHmmss}.png"
+        };
+        var owner = Application.Current?.MainWindow;
+        var ok = owner is null ? dialog.ShowDialog() : dialog.ShowDialog(owner);
+        if (ok != true) return;
+        try
+        {
+            File.WriteAllBytes(dialog.FileName, _controlPreviewBytes);
+            StatusMessage = $"中间图已保存：{Path.GetFileName(dialog.FileName)}";
+            _context.Notify(StatusMessage);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"保存失败：{ex.Message}";
+            _context.Notify(StatusMessage);
+        }
+    }
+
     // ===== 生成 =====
     /// <summary>点击生成：校验通过后把本次参数快照提交到全局队列（连续点击即连续排队）。</summary>
     private Task EnqueueGenerateAsync()
@@ -677,11 +745,37 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
             OnPropertyChanged(nameof(StepText));
             LivePreviewImage = null;
             StatusMessage = "正在提交任务…";
+            if (_workMode == "control")
+            {
+                _controlPreviewBytes = null;
+                ControlPreviewImage = null;
+            }
         });
 
         try
         {
             var request = await BuildRequestAsync();
+            // 控制生图两阶段提交：先把 Canny 边缘预处理单独跑完并展示中间图，再提交采样
+            if (_workMode == "control" && !_context.ComfyClient.IsMock)
+            {
+                await RunControlPreprocessAsync(request);
+                if (!IsGenerating || _cancelRequested)
+                {
+                    if (IsGenerating)
+                    {
+                        OnUi(() =>
+                        {
+                            IsGenerating = false;
+                            Progress = 0;
+                            LivePreviewImage = null;
+                            StatusMessage = "已终止生成";
+                            OnPropertyChanged(nameof(StepText));
+                        });
+                    }
+                    return; // 用户在预处理阶段取消了生成
+                }
+                request.Prompt.Remove("control_preview_save");
+            }
             var response = await _context.ComfyClient.SubmitAsync(request);
             _currentPromptId = response.PromptId;
             OnUi(() => StatusMessage = "正在生成…");
@@ -750,6 +844,19 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
             request.Prompt["load_image"].Inputs["image"] = name;
             request.Prompt["image_scale"].Inputs["width"] = outputWidth;
             request.Prompt["image_scale"].Inputs["height"] = outputHeight;
+            if (_workMode == "control")
+            {
+                // 额外保存 Canny 中间结果：真实后端会在预处理阶段单独输出并展示，演示后端随主流程一并返回
+                request.Prompt["control_preview_save"] = new PromptNode
+                {
+                    ClassType = "SaveImage",
+                    Inputs = new Dictionary<string, object?>
+                    {
+                        ["images"] = new object?[] { "canny", 0 },
+                        ["filename_prefix"] = ControlPreviewPrefix
+                    }
+                };
+            }
         }
 
         switch (_workMode)
@@ -805,6 +912,54 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
         return request;
     }
 
+    /// <summary>控制生图第一阶段：仅提交「加载参考图 → 缩放 → Canny 边缘 → 保存」，拿到中间图后立即展示再开始采样。</summary>
+    private async Task RunControlPreprocessAsync(PromptRequest mainRequest)
+    {
+        var prep = new PromptRequest { ClientId = _clientId, Prompt = new Dictionary<string, PromptNode>() };
+        foreach (var id in new[] { "load_image", "image_scale", "canny", "control_preview_save" })
+        {
+            if (mainRequest.Prompt.TryGetValue(id, out var node))
+                prep.Prompt[id] = node;
+        }
+        if (prep.Prompt.Count == 0) return;
+
+        OnUi(() => StatusMessage = "正在提取 Canny 边缘特征图…");
+        var response = await _context.ComfyClient.SubmitAsync(prep);
+        var deadline = DateTime.UtcNow.AddSeconds(120);
+        byte[]? previewBytes = null;
+        while (DateTime.UtcNow < deadline && IsGenerating && !_cancelRequested)
+        {
+            HistoryRecord? record = null;
+            try { record = await _context.ComfyClient.GetHistoryAsync(response.PromptId); }
+            catch { /* 历史尚未写入时重试 */ }
+            if (record is not null)
+            {
+                var files = record.GetImageFiles();
+                if (files.Count > 0)
+                {
+                    try { previewBytes = await _context.ComfyClient.GetImageAsync(files[0]); }
+                    catch { previewBytes = null; }
+                }
+                break;
+            }
+            await Task.Delay(250);
+        }
+        if (previewBytes is null)
+        {
+            if (IsGenerating && !_cancelRequested)
+                OnUi(() => StatusMessage = "中间图提取超时，继续采样…");
+            return;
+        }
+        var image = await Task.Run(() => ImageLoader.FromBytes(previewBytes));
+        if (image is null) return;
+        OnUi(() =>
+        {
+            _controlPreviewBytes = previewBytes;
+            ControlPreviewImage = image;
+            StatusMessage = "中间结果已生成，开始采样…";
+        });
+    }
+
     private string? ValidateModels()
     {
         var missing = new List<string>();
@@ -822,13 +977,17 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
         try
         {
             await _context.ComfyClient.InterruptAsync();
-            if (_context.ComfyClient.IsMock)
+            if (_context.ComfyClient.IsMock || string.IsNullOrEmpty(_currentPromptId))
             {
+                // 真实后端的预处理阶段尚未写入 _currentPromptId，ComfyUI 不会为该子任务触发主任务完成事件：
+                // 由这里立即复位，配合 RunControlPreprocessAsync 的 _cancelRequested 判断退出等待，避免继续提交采样。
                 OnUi(() =>
                 {
                     IsGenerating = false;
                     Progress = 0;
+                    LivePreviewImage = null;
                     StatusMessage = "已终止生成";
+                    OnPropertyChanged(nameof(StepText));
                 });
             }
         }
@@ -862,7 +1021,9 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
 
     private void OnPreviewFrame(object? sender, PreviewFrame frame)
     {
-        if (frame.PromptId != _currentPromptId || _context.ComfyClient.IsMock) return;
+        var activePromptId = _currentPromptId;
+        if (!IsGenerating || string.IsNullOrEmpty(activePromptId) || string.IsNullOrEmpty(frame.PromptId)
+            || frame.PromptId != activePromptId || _context.ComfyClient.IsMock) return;
         _previewPump.Push(frame);
     }
 
@@ -894,19 +1055,43 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
         }
 
         byte[]? bytes = null;
-        var file = outcome.ImageFiles.FirstOrDefault();
+        var files = outcome.ImageFiles;
+        // 控制生图的中间预览文件名带独立前缀，不能当成最终结果；优先取保存的成品图
+        var file = files.FirstOrDefault(f =>
+                       !(f.Filename ?? string.Empty).StartsWith(ControlPreviewPrefix, StringComparison.OrdinalIgnoreCase))
+                   ?? files.FirstOrDefault();
         if (file is not null)
         {
             try { bytes = await _context.ComfyClient.GetImageAsync(file); }
             catch { /* 下载失败不影响状态复位 */ }
         }
+        byte[]? inlinePreviewBytes = null;
+        var isControlJob = _activeModeLabel == "边缘控制生图";
+        if (isControlJob && _controlPreviewBytes is null)
+        {
+            var previewFile = files.FirstOrDefault(f =>
+                (f.Filename ?? string.Empty).StartsWith(ControlPreviewPrefix, StringComparison.OrdinalIgnoreCase));
+            if (previewFile is not null)
+            {
+                try { inlinePreviewBytes = await _context.ComfyClient.GetImageAsync(previewFile); }
+                catch { /* 中间图下载失败不影响主流程 */ }
+            }
+        }
         BitmapImage? decoded = bytes is not null ? await Task.Run(() => ImageLoader.FromBytes(bytes)) : null;
         BitmapImage? jobThumb = bytes is not null ? await Task.Run(() => ImageLoader.FromBytes(bytes, 96)) : null;
+        BitmapImage? inlinePreviewDecoded = inlinePreviewBytes is not null
+            ? await Task.Run(() => ImageLoader.FromBytes(inlinePreviewBytes))
+            : null;
 
         OnUi(() =>
         {
             _lastJobThumb = jobThumb;
             _lastJobFileName = file?.Filename;
+            if (inlinePreviewDecoded is not null)
+            {
+                _controlPreviewBytes = inlinePreviewBytes;
+                ControlPreviewImage = inlinePreviewDecoded;
+            }
             if (decoded is not null)
             {
                 var compareSource = _pendingCompareSource;
@@ -1039,6 +1224,8 @@ public sealed class ZImageViewModel : ViewModelBase, IResultPreviewViewModel, IR
         (GenerateCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (CancelGenerateCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (OpenImageViewerCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (OpenControlPreviewCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        (SaveControlPreviewCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (CompareCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (SelectRecentCommand as RelayCommand)?.RaiseCanExecuteChanged();
     }

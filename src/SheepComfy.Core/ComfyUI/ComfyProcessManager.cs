@@ -6,6 +6,7 @@
 // ============================================================================
 using System.Diagnostics;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace SheepComfy.Core.ComfyUI;
@@ -16,6 +17,121 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
     private Process? _process;
     private readonly HttpClient _healthHttp = new() { Timeout = TimeSpan.FromSeconds(3) };
     private readonly object _lock = new();
+    private readonly CancellationTokenSource _shutdownCts = new();
+    private CancellationTokenSource? _activeStartCts;
+    private IntPtr _jobHandle;
+    private int _ownedPid;
+    private bool _processExitHooked;
+
+    private const uint JobObjectLimitKillOnJobClose = 0x00002000;
+    private const int JobObjectExtendedLimitInfoClass = 9;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct JobObjectBasicLimitInformation
+    {
+        public long PerProcessUserTimeLimit;
+        public long PerJobUserTimeLimit;
+        public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize;
+        public UIntPtr MaximumWorkingSetSize;
+        public uint ActiveProcessLimit;
+        public UIntPtr Affinity;
+        public uint PriorityClass;
+        public uint SchedulingClass;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct IoCounters
+    {
+        public ulong ReadOperationCount;
+        public ulong WriteOperationCount;
+        public ulong OtherOperationCount;
+        public ulong ReadTransferCount;
+        public ulong WriteTransferCount;
+        public ulong OtherTransferCount;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct JobObjectExtendedLimitInformation
+    {
+        public JobObjectBasicLimitInformation BasicLimitInformation;
+        public IoCounters IoInfo;
+        public UIntPtr ProcessMemoryLimit;
+        public UIntPtr JobMemoryLimit;
+        public UIntPtr PeakProcessMemoryUsed;
+        public UIntPtr PeakJobMemoryUsed;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr CreateJobObject(IntPtr lpJobAttributes, string? lpName);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetInformationJobObject(IntPtr hJob, int infoClass,
+        ref JobObjectExtendedLimitInformation info, uint length);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AssignProcessToJobObject(IntPtr hJob, IntPtr hProcess);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr handle);
+
+    /// <summary>
+    /// 把自动拉起的后端进程挂入 Job Object：应用无论正常退出、异常崩溃还是被任务管理器结束，
+    /// Windows 关闭 Job 句柄时都会自动连带结束该后端进程，避免残留占用端口和显存。
+    /// </summary>
+    private void AttachStartedProcessToJob(Process process)
+    {
+        try
+        {
+            if (_jobHandle == IntPtr.Zero)
+            {
+                var job = CreateJobObject(IntPtr.Zero, null);
+                if (job == IntPtr.Zero) return;
+                var info = new JobObjectExtendedLimitInformation();
+                info.BasicLimitInformation.LimitFlags = JobObjectLimitKillOnJobClose;
+                if (!SetInformationJobObject(job, JobObjectExtendedLimitInfoClass, ref info,
+                        (uint)Marshal.SizeOf<JobObjectExtendedLimitInformation>()))
+                {
+                    CloseHandle(job);
+                    return;
+                }
+                _jobHandle = job;
+            }
+            AssignProcessToJobObject(_jobHandle, process.Handle);
+            if (!_processExitHooked)
+            {
+                _processExitHooked = true;
+                AppDomain.CurrentDomain.ProcessExit += OnAppProcessExit;
+            }
+        }
+        catch { /* Job Object 不可用时仍由 OnExit → StopAsync 兜底结束进程 */ }
+    }
+
+    private void OnAppProcessExit(object? sender, EventArgs e)
+    {
+        try
+        {
+            Process? process;
+            lock (_lock) { process = _process; }
+            if (process is not null)
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+                catch { }
+            }
+            CloseJobHandle();
+        }
+        catch { }
+    }
+
+    private void CloseJobHandle()
+    {
+        var job = _jobHandle;
+        _jobHandle = IntPtr.Zero;
+        if (job != IntPtr.Zero)
+        {
+            try { CloseHandle(job); } catch { }
+        }
+    }
 
     private static string StateDir => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LambeeArt");
@@ -82,6 +198,13 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
         CancellationToken cancellationToken = default)
     {
         if (State is ComfyProcessState.Running or ComfyProcessState.Starting) return;
+        if (_shutdownCts.IsCancellationRequested)
+            throw new OperationCanceledException("应用正在退出，已取消启动后端");
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _shutdownCts.Token);
+        var ct = linkedCts.Token;
+        lock (_lock) { _activeStartCts = linkedCts; }
+        try
+        {
 
         if (string.IsNullOrWhiteSpace(comfyPath) || !Directory.Exists(comfyPath))
             throw new DirectoryNotFoundException($"ComfyUI 目录不存在：{comfyPath}");
@@ -94,12 +217,13 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
         // 继续复用会在采样写进度时抛 OSError [Errno 22]，所以启动前先清理自己上次留下的孤儿后端。
         CleanupOrphanedBackend();
 
-        // 端口上已经有可用的 ComfyUI（例如用户用启动器先开了），直接复用，不再重复拉起
-        if (await HealthCheckAsync(port, cancellationToken))
+        // 端口上已经有可用的 ComfyUI（例如用户用启动器先开了），直接复用，不再重复拉起，也不在退出时关闭它
+        if (await HealthCheckAsync(port, ct))
         {
             SetState(ComfyProcessState.Running);
             return;
         }
+        if (ct.IsCancellationRequested) throw new OperationCanceledException();
 
         SetState(ComfyProcessState.Starting);
         Process? started = null;
@@ -139,7 +263,11 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
             process.ErrorDataReceived += (_, e) => Capture(e.Data);
             process.Exited += (_, _) =>
             {
-                lock (_lock) { if (ReferenceEquals(_process, process)) _process = null; }
+                lock (_lock)
+                {
+                    if (ReferenceEquals(_process, process)) _process = null;
+                    if (_ownedPid == processId) _ownedPid = 0;
+                }
                 DeletePidFile(processId);
                 SetState(ComfyProcessState.Stopped);
             };
@@ -147,7 +275,8 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
             if (!process.Start()) throw new InvalidOperationException("无法启动 ComfyUI 进程");
             started = process;
             processId = process.Id;
-            lock (_lock) _process = process;
+            lock (_lock) { _process = process; _ownedPid = processId; }
+            AttachStartedProcessToJob(process);
             try
             {
                 Directory.CreateDirectory(StateDir);
@@ -157,11 +286,12 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
 
-            // 健康探测：最多等待 60 秒
+            // 健康探测：最多等待 60 秒；应用退出时通过取消令牌立即中止等待并清理进程
             for (int i = 0; i < 60; i++)
             {
-                await Task.Delay(1000, cancellationToken);
-                if (await HealthCheckAsync(port, cancellationToken))
+                await Task.Delay(1000, ct);
+                if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
+                if (await HealthCheckAsync(port, ct))
                 {
                     SetState(ComfyProcessState.Running);
                     return;
@@ -179,7 +309,7 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
         }
         catch
         {
-            // 启动失败（超时或提前退出）时清理本次拉起的进程，避免残留后端占用端口和显存
+            // 启动失败（超时、提前退出或应用正在退出）时清理本次拉起的进程，避免残留后端占用端口和显存
             if (started is not null)
             {
                 var pid = 0;
@@ -193,12 +323,21 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
                     }
                 }
                 catch { /* 进程已退出 */ }
-                lock (_lock) { if (ReferenceEquals(_process, started)) _process = null; }
+                lock (_lock)
+                {
+                    if (ReferenceEquals(_process, started)) _process = null;
+                    if (_ownedPid == pid) _ownedPid = 0;
+                }
                 started.Dispose();
                 if (pid > 0) DeletePidFile(pid);
             }
-            SetState(ComfyProcessState.Error);
+            SetState(ct.IsCancellationRequested ? ComfyProcessState.Stopped : ComfyProcessState.Error);
             throw;
+        }
+        }
+        finally
+        {
+            lock (_lock) { if (ReferenceEquals(_activeStartCts, linkedCts)) _activeStartCts = null; }
         }
     }
 
@@ -231,13 +370,29 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
         return configured.Length > 0 ? configured : "python";
     }
 
+    /// <summary>应用退出专用：取消启动等待并结束由本软件自动拉起的后端（用户自行启动的后端不受影响）。</summary>
+    public async Task ShutdownAsync()
+    {
+        try { _shutdownCts.Cancel(); } catch { }
+        await StopAsync().ConfigureAwait(false);
+    }
+
     public Task StopAsync(CancellationToken cancellationToken = default)
     {
         Process? process;
-        lock (_lock) { process = _process; _process = null; }
+        int ownedPid;
+        lock (_lock)
+        {
+            // 取消仍在进行的启动等待，避免切换设置或关闭软件时后台启动流程继续拉起新进程
+            try { _activeStartCts?.Cancel(); } catch { }
+            process = _process;
+            _process = null;
+            ownedPid = _ownedPid;
+            _ownedPid = 0;
+        }
         try
         {
-            var pid = 0;
+            var pid = ownedPid;
             var exited = true;
             try
             {
@@ -258,7 +413,22 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
                 }
                 catch (Exception ex) { ErrorOccurred?.Invoke(this, ex.Message); }
             }
+            else if (pid > 0)
+            {
+                // 兜底：进程对象丢失但本次确实自动拉起过后端时，按 PID 结束该后端及其子进程
+                try
+                {
+                    using var owned = Process.GetProcessById(pid);
+                    if (owned.ProcessName.Contains("python", StringComparison.OrdinalIgnoreCase))
+                    {
+                        owned.Kill(entireProcessTree: true);
+                        owned.WaitForExit(3000);
+                    }
+                }
+                catch { /* 进程已不存在或无权访问 */ }
+            }
             if (pid > 0) DeletePidFile(pid);
+            CloseJobHandle();
             SetState(ComfyProcessState.Stopped);
         }
         finally
@@ -282,7 +452,14 @@ public sealed class ComfyProcessManager : IComfyProcessManager, IDisposable
 
     public void Dispose()
     {
+        try { if (_processExitHooked) AppDomain.CurrentDomain.ProcessExit -= OnAppProcessExit; }
+        catch { }
+        _processExitHooked = false;
+        try { _shutdownCts.Cancel(); } catch { }
+        lock (_lock) { try { _activeStartCts?.Cancel(); } catch { } }
+        CloseJobHandle();
         _healthHttp.Dispose();
+        _shutdownCts.Dispose();
         Process? process;
         lock (_lock) { process = _process; _process = null; }
         process?.Dispose();

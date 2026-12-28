@@ -77,7 +77,7 @@ public sealed class UpscaleViewModel : ViewModelBase, IResultPreviewViewModel, I
     public IReadOnlyList<string> ReusableGalleryFolders => ImageSaveSettings.GetReusableGalleryFolders(_context);
     private readonly WorkflowTemplate _template;
     private readonly string _clientId = Guid.NewGuid().ToString("N");
-    private string _currentPromptId = string.Empty;
+    private volatile string _currentPromptId = string.Empty;
     private ObjectInfoResponse? _objectInfo;
     private bool _isGenerating;
     private double _progress;
@@ -689,7 +689,9 @@ public sealed class UpscaleViewModel : ViewModelBase, IResultPreviewViewModel, I
 
     private void OnPreviewFrame(object? sender, PreviewFrame frame)
     {
-        if (frame.PromptId != _currentPromptId || _context.ComfyClient.IsMock) return;
+        var activePromptId = _currentPromptId;
+        if (!IsGenerating || string.IsNullOrEmpty(activePromptId) || string.IsNullOrEmpty(frame.PromptId)
+            || frame.PromptId != activePromptId || _context.ComfyClient.IsMock) return;
         _previewPump.Push(frame);
     }
 

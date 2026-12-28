@@ -1,3 +1,9 @@
+# ============================================================================
+#  Lambee Art · 羊仔本地 AI 创作台
+#  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+#  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+#  Author fingerprint: LA-8B70-663E-4890  ·  CookuBlack  ·  Lambee Art
+# ============================================================================
 """把展示页模板中的占位符替换为压缩后的内嵌图片，生成可发布的 HTML 片段。
 
 用法：  python build.py

@@ -1,7 +1,15 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-6FF1-4379-118A  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Reflection;
 using System.Windows.Input;
 using SheepComfy.App.Services;
+using SheepComfy.Core;
 using SheepComfy.Core.ComfyUI;
 using SheepComfy.Core.Models;
 using SheepComfy.Core.Plugins;
@@ -14,6 +22,51 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly AppServices _services;
     private readonly Action _onPluginsChanged;
     private readonly ResourceMonitorViewModel _resourceMonitor;
+
+    // ===== 关于（作者署名、GitHub 仓库链接与版权指纹） =====
+
+    /// <summary>当前应用版本号（如 1.0.0）。</summary>
+    public string AppDisplayVersion { get; } = ResolveAppVersion();
+
+    /// <summary>GitHub 官方仓库地址。</summary>
+    public string GitHubRepositoryUrl => WorkFingerprint.RepositoryUrl;
+
+    /// <summary>界面展示用的仓库短地址。</summary>
+    public string GitHubRepositoryDisplay => WorkFingerprint.RepositoryUrl.Replace("https://", string.Empty).TrimEnd('/');
+
+    /// <summary>作者署名。</summary>
+    public string AuthorDisplay => $"{WorkFingerprint.AuthorName} (@{WorkFingerprint.AuthorHandle})";
+
+    /// <summary>版权声明原文。</summary>
+    public string CopyrightDisplay => WorkFingerprint.CopyrightNotice;
+
+    /// <summary>许可名称（禁止商用）。</summary>
+    public string LicenseDisplay => WorkFingerprint.LicenseName;
+
+    /// <summary>项目主指纹，用于追溯原作者。</summary>
+    public string CopyrightFingerprint => WorkFingerprint.MasterFingerprint;
+
+    /// <summary>打开 GitHub 官方仓库（点 Star 支持作者）。</summary>
+    public ICommand OpenRepositoryCommand { get; }
+
+    private static string ResolveAppVersion()
+    {
+        var assembly = typeof(SettingsViewModel).Assembly;
+        try
+        {
+            var info = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            if (!string.IsNullOrWhiteSpace(info))
+            {
+                var plus = info.IndexOf('+');
+                return plus > 0 ? info[..plus] : info;
+            }
+        }
+        catch
+        {
+            // 读取版本元数据失败时退回程序集版本号
+        }
+        return assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+    }
 
     /// <summary>是否显示右下角资源监视悬浮球：立即生效并持久化到设置。</summary>
     public bool ShowResourceMonitor
@@ -588,6 +641,11 @@ public sealed class SettingsViewModel : ViewModelBase
         _resourceMonitor = resourceMonitor;
         BrowsePathCommand = new RelayCommand(_ => BrowsePath());
         BrowseModelsDirectoryCommand = new RelayCommand(_ => BrowseModelsDirectory());
+        OpenRepositoryCommand = new RelayCommand(_ =>
+        {
+            try { Process.Start(new ProcessStartInfo(WorkFingerprint.RepositoryUrl) { UseShellExecute = true }); }
+            catch { /* 浏览器启动失败不影响应用 */ }
+        });
         TestConnectionCommand = new RelayCommand(_ => _ = TestConnectionAsync());
         OpenModelLinkCommand = new RelayCommand(o =>
         {

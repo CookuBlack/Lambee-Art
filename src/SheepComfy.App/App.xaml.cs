@@ -1,8 +1,15 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-F2B8-8D84-103E  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 using SheepComfy.App.Services;
 using SheepComfy.App.Views;
+using SheepComfy.Core;
 
 namespace SheepComfy.App;
 
@@ -14,6 +21,10 @@ public partial class App : Application
     {
         // 多显示器下限制窗口裁剪到所在屏幕，避免 WindowChrome 最大化时溢出到副屏导致 D3D 降级掉帧
         CoreCompatibilityPreferences.EnableMultiMonitorDisplayClipping = true;
+
+        // 版权指纹：把作者身份以零宽字符隐形水印写入运行期资源，并登记项目主指纹，便于从运行中的程序追溯原作者。
+        Resources["LambeeArt.Provenance"] = WorkFingerprint.InvisibleMark;
+        Resources["LambeeArt.CopyrightFingerprint"] = WorkFingerprint.MasterFingerprint;
 
         base.OnStartup(e);
         DispatcherUnhandledException += (_, args) =>

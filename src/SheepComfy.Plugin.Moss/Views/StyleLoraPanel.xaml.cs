@@ -1,3 +1,9 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-F916-6C8D-3EFE  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 using System.Windows.Controls;
 
 namespace SheepComfy.Plugin.Moss;

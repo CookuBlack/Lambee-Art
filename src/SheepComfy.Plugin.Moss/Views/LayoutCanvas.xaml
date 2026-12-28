@@ -1,3 +1,9 @@
+<!-- ============================================================================
+     Lambee Art · 羊仔本地 AI 创作台
+     Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+     Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+     Author fingerprint: LA-A669-4F41-7364  ·  CookuBlack  ·  Lambee Art
+     ============================================================================ -->
 <UserControl x:Class="SheepComfy.Plugin.Moss.LayoutCanvas"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

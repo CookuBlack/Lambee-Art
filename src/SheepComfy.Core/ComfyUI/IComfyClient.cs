@@ -1,3 +1,9 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-16CF-C20F-F7BA  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 namespace SheepComfy.Core.ComfyUI;
 
 /// <summary>与 ComfyUI 后端通信的抽象。真实实现与 Mock 实现共用同一契约。</summary>

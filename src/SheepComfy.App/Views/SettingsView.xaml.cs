@@ -1,3 +1,9 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-59E3-7EF5-622F  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -42,6 +48,7 @@ public partial class SettingsView : UserControl
             "workflow" => WorkflowTab,
             "plugins" => PluginsTab,
             "recycle" => RecycleTab,
+            "about" => AboutTab,
             _ => GeneralTab
         };
         target.IsChecked = true;
@@ -61,6 +68,7 @@ public partial class SettingsView : UserControl
             "workflow" => WorkflowPanel,
             "plugins" => PluginsPanel,
             "recycle" => RecyclePanel,
+            "about" => AboutPanel,
             _ => GeneralPanel
         };
 
@@ -70,6 +78,7 @@ public partial class SettingsView : UserControl
         WorkflowPanel.Visibility = ReferenceEquals(target, WorkflowPanel) ? Visibility.Visible : Visibility.Collapsed;
         PluginsPanel.Visibility = ReferenceEquals(target, PluginsPanel) ? Visibility.Visible : Visibility.Collapsed;
         RecyclePanel.Visibility = ReferenceEquals(target, RecyclePanel) ? Visibility.Visible : Visibility.Collapsed;
+        AboutPanel.Visibility = ReferenceEquals(target, AboutPanel) ? Visibility.Visible : Visibility.Collapsed;
 
         // 每次进入回收站页都重新清理过期条目并刷新列表与缩略图；离开时停止缩略图解码。
         if (DataContext is SettingsViewModel settingsVm)

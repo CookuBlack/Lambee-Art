@@ -1,3 +1,9 @@
+<!-- ============================================================================
+     Lambee Art · 羊仔本地 AI 创作台
+     Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+     Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+     Author fingerprint: LA-B0CE-9984-EEB2  ·  CookuBlack  ·  Lambee Art
+     ============================================================================ -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -15,9 +21,21 @@
     <Version>1.0.0</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
     <FileVersion>1.0.0.0</FileVersion>
-    <Company>Lambee Art</Company>
-    <Copyright>Copyright © 2026 Lambee Art</Copyright>
+    <Company>Cooku Black</Company>
+    <Authors>Cooku Black</Authors>
+    <Copyright>Copyright (c) 2026 Cooku Black. All rights reserved.</Copyright>
+    <RepositoryUrl>https://github.com/CookuBlack/Lambee-Art</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>LicenseRef-PolyForm-Noncommercial-1.0.0</PackageLicenseExpression>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- 作者与版权指纹（可用 WorkFingerprint.ReadAssemblyMetadata 或反射读取，用于追溯原作者） -->
+    <AssemblyMetadata Include="Author" Value="Cooku Black (CookuBlack)" />
+    <AssemblyMetadata Include="AuthorUrl" Value="https://github.com/CookuBlack" />
+    <AssemblyMetadata Include="RepositoryUrl" Value="https://github.com/CookuBlack/Lambee-Art" />
+    <AssemblyMetadata Include="License" Value="PolyForm Noncommercial License 1.0.0 (no commercial use)" />
+    <AssemblyMetadata Include="CopyrightFingerprint" Value="LA-ED36-0D2C-FB92-47A5" />
+  </ItemGroup>
   <ItemGroup>
     <Using Include="System.IO" />
     <Using Include="System.Text.Json" />

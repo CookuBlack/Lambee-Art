@@ -1,3 +1,9 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-A700-C827-5951  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 namespace SheepComfy.Core.ComfyUI;
 
 /// <summary>纯托管生成一张占位风景图（BMP），让 Mock 模式也有可预览的结果。无任何外部依赖。</summary>

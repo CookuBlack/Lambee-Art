@@ -1,3 +1,9 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-A634-CBAA-391D  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 namespace SheepComfy.App.Services;
 
 /// <summary>简体中文 → English 词典：界面文案以中文原文为键，缺失条目回退中文，便于增量补充。</summary>
@@ -123,6 +129,35 @@ public static class LocalizationCatalog
         A("模型", "Models");
         A("工作流", "Workflows");
         A("导航栏管理", "Navigation");
+        A("关于", "About");
+        A("在 GitHub 打开 Lambee Art 官方仓库，点个 Star 支持作者",
+            "Open the official Lambee Art repository on GitHub and leave a Star");
+        A("GitHub 仓库 · Star", "GitHub repository · Star");
+        A("GitHub 仓库", "GitHub repository");
+        A("GitHub 开源仓库", "GitHub repository");
+        A("禁止商用", "Noncommercial only");
+        A("版本 ", "Version ");
+        A("作者", "Author");
+        A("作者与版权", "Author & copyright");
+        A("版权声明", "Copyright");
+        A("开源许可", "License");
+        A(" · 仅限非商业用途", " · Noncommercial use only");
+        A("版权指纹", "Fingerprint");
+        A("喜欢 Lambee Art？去 GitHub 点个 Star 支持作者持续更新。",
+            "Enjoying Lambee Art? Give it a Star on GitHub to support future updates.");
+        A("打开仓库", "Open repository");
+        A("点个 Star", "Star on GitHub");
+        A("去 GitHub 点个 Star", "Star on GitHub");
+        A("在浏览器中打开 GitHub 仓库页面", "Open the GitHub repository page in your browser");
+        A("打开 GitHub 仓库", "Open GitHub repository");
+        A("在浏览器中打开 GitHub 仓库，点击页面右上角的 Star 即可支持作者",
+            "Open the GitHub repository in your browser and click Star at the top right to support the author");
+        A("项目主指纹：源码文件头、程序集元数据与运行期隐形水印均内嵌同一作者指纹，可追溯到原作者",
+            "Project master fingerprint: source headers, assembly metadata and the runtime invisible watermark all carry the same author fingerprint");
+        A("源码文件头、程序集元数据与运行期隐形水印均内嵌同一作者指纹（CookuBlack · Lambee Art），即使代码被改名或二次分发也可据此追溯原作者。",
+            "Source headers, assembly metadata and the runtime invisible watermark all embed the same author fingerprint (CookuBlack · Lambee Art), so the original author can still be traced even if the code is renamed or redistributed.");
+        A("感谢 ComfyUI 与所有开放权重模型、工作流的作者 · 本软件仅供非商业用途",
+            "Thanks to ComfyUI and all open-weights model and workflow authors · This software is for noncommercial use only");
         A("外观", "Appearance");
         A("跟随系统", "Follow system");
         A("深色 · 纯灰质感", "Dark · Pure gray");

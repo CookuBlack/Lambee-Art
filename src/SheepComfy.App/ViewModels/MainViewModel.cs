@@ -1,10 +1,18 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-39FA-81B3-75DB  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using SheepComfy.App.Services;
 using SheepComfy.App.Views;
+using SheepComfy.Core;
 using SheepComfy.Core.ComfyUI;
 using SheepComfy.Core.Models;
 using SheepComfy.Core.Plugins;
@@ -171,6 +179,8 @@ public sealed class MainViewModel : ViewModelBase
     public ICommand ToggleQueuePanelCommand { get; }
     public ICommand OpenGuideCommand { get; }
     public ICommand OpenBackendSettingsCommand { get; }
+    /// <summary>打开 GitHub 官方仓库（作者：Cooku Black），用户可在仓库页点 Star 支持作者。</summary>
+    public ICommand OpenRepositoryCommand { get; }
 
     public MainViewModel(AppServices services)
     {
@@ -223,6 +233,11 @@ public sealed class MainViewModel : ViewModelBase
             _guideVm.Open(firstRun: false);
         });
         OpenBackendSettingsCommand = new RelayCommand(_ => _ = OpenBackendSettingsAsync());
+        OpenRepositoryCommand = new RelayCommand(_ =>
+        {
+            try { Process.Start(new ProcessStartInfo(WorkFingerprint.RepositoryUrl) { UseShellExecute = true }); }
+            catch { /* 无法拉起浏览器时不影响应用使用 */ }
+        });
 
         _services.History.EntriesChanged += (_, _) => OnUi(RaiseHistoryBadgeChanged);
         _services.Theme.ThemeChanged += (_, name) => OnUi(() => IsDarkTheme = name != "Light");

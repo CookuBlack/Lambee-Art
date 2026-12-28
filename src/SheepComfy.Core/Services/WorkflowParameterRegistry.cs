@@ -1,3 +1,9 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-3510-C10B-BD38  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 namespace SheepComfy.Core.Services;
 
 /// <summary>一个可恢复默认值的工作流参数分组（由插件注册）。</summary>

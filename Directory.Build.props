@@ -1,3 +1,9 @@
+<!-- ============================================================================
+     Lambee Art · 羊仔本地 AI 创作台
+     Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+     Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+     Author fingerprint: LA-81F3-B997-7500  ·  CookuBlack  ·  Lambee Art
+     ============================================================================ -->
 <Project>
   <!--
     VS Code 的 C# Dev Kit（11.x，要求 .NET SDK >= 10.0.400）会通过环境变量向集成终端注入：

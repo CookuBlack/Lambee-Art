@@ -1,3 +1,9 @@
+// ============================================================================
+//  Lambee Art · 羊仔本地 AI 创作台
+//  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
+//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Author fingerprint: LA-9574-DECF-49B6  ·  CookuBlack  ·  Lambee Art
+// ============================================================================
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using System.Windows.Media;

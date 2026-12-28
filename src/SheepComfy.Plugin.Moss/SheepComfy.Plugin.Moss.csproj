@@ -189,4 +189,23 @@
           DestinationFiles="@(IdeogramResourceFiles->'$(IdeogramDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
+
+  <!-- 同一程序集同时提供独立的「Krea 2」插件入口：部署到 plugins/Krea2 -->
+  <Target Name="DeployKrea2Plugin" AfterTargets="Build">
+    <PropertyGroup>
+      <Krea2DeployDir>$(MSBuildThisFileDirectory)..\SheepComfy.App\bin\$(Configuration)\net8.0-windows\plugins\Krea2\</Krea2DeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(Krea2DeployDir)" />
+    <ItemGroup>
+      <Krea2DeployFiles Include="$(TargetDir)**\*"
+                        Exclude="$(TargetDir)plugin.manifest.json;$(TargetDir)Workflows\**\*" />
+      <Krea2ResourceFiles Include="$(MSBuildThisFileDirectory)KreaResources\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(Krea2DeployFiles)"
+          DestinationFiles="@(Krea2DeployFiles->'$(Krea2DeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(Krea2ResourceFiles)"
+          DestinationFiles="@(Krea2ResourceFiles->'$(Krea2DeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

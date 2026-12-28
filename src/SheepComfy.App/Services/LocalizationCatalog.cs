@@ -213,12 +213,12 @@ public static class LocalizationCatalog
         A("重新检测", "Rescan");
         A("按上方填写的模型目录重新检测安装状态", "Rescan installed models using the folder above");
         A("本地工作流基本模型与必要 LoRA", "Base models & required LoRAs for local workflows");
-        A("核心组件已就绪 {0}/{1} · 主模型、编码器任选 1 个版本 · SeedVR2 / Ideogram 4.6 等分组位于列表下方",
-            "Core components ready {0}/{1} · Pick one main model / encoder · SeedVR2 / Ideogram 4.6 groups are lower in the list");
+        A("核心组件已就绪 {0}/{1} · 主模型、编码器任选 1 个版本 · SeedVR2 / Ideogram 4.6 / Krea 2 等分组位于列表下方",
+            "Core components ready {0}/{1} · Pick one main model / encoder · SeedVR2 / Ideogram 4.6 / Krea 2 groups are lower in the list");
         A("暂无模型条目", "No model entries");
         A("未设置有效的模型目录，点击下方链接可手动下载", "No valid model folder set; use the links below to download manually");
-        A("每个分组中的「主模型」「文本编码器」等组件，只需在下面任选 1 个版本下载即可，不需要全部下载；带「推荐」标签的版本优先。第一组「必要 LoRA 下载」已置顶并默认展开；新增的 SeedVR2 与 Ideogram 4.6 分组包含对应主模型、文本编码器 / VAE 与 Magic Prompt LoRA 的下载地址。提供 ModelScope / HuggingFace 镜像（hf-mirror.com）/ HF 原站链接（Ideogram 4.6 权重需先同意非商用许可），点击用浏览器打开，下载后放入对应子目录。",
-            "For each group, download only one version of the main model / text encoder below; versions tagged Recommended are preferred. The first group (Required LoRAs) is pinned open by default; SeedVR2 and Ideogram 4.6 groups include download links for their main model, encoder / VAE and Magic Prompt LoRA. ModelScope, HuggingFace mirror (hf-mirror.com) and official HF links are provided (Ideogram 4.6 weights require accepting a non-commercial license). Click a link to open it in your browser, then place the file in the matching subfolder.");
+        A("每个分组中的「主模型」「文本编码器」等组件，只需在下面任选 1 个版本下载即可，不需要全部下载；带「推荐」标签的版本优先。第一组「必要 LoRA 下载」已置顶并默认展开；SeedVR2、Ideogram 4.6 与 Krea 2 分组包含对应主模型、文本编码器 / VAE 与 LoRA 的下载地址。提供 ModelScope / HuggingFace 镜像（hf-mirror.com）/ HF 原站链接（Ideogram 4.6 权重需先同意非商用许可），点击用浏览器打开，下载后放入对应子目录。",
+            "For each group, download only one version of the main model / text encoder below; versions tagged Recommended are preferred. The first group (Required LoRAs) is pinned open by default; SeedVR2, Ideogram 4.6 and Krea 2 groups include download links for their main model, encoder / VAE and LoRAs. ModelScope, HuggingFace mirror (hf-mirror.com) and official HF links are provided (Ideogram 4.6 weights require accepting a non-commercial license). Click a link to open it in your browser, then place the file in the matching subfolder.");
         A("展开或收起模型下载分组", "Expand or collapse the model download group");
         A("复制本组全部链接", "Copy all links in this group");
         A("点击展开 / 收起该工作流的模型下载链接", "Click to expand or collapse model download links for this workflow");
@@ -490,8 +490,8 @@ public static class LocalizationCatalog
         A("端口默认 8188；点击「测试连接」验证，就绪后标题栏状态胶囊会亮起品牌红圆点",
             "Port defaults to 8188. Click Test connection; when ready, the title-bar status pill shows a brand-red dot");
         A("打开后端设置", "Open backend settings");
-        A("左侧导航按「创作工具」和「系统」分组：Moss 适合通用图像创作与编辑，Qwen / Z-Image 侧重文生图，Anima 支持二次元与 3D 视角，Kandinsky、面部修复与 SeedVR2 用于放大和修复。",
-            "The sidebar groups Create and System tools: Moss for general creation and editing, Qwen / Z-Image for text-to-image, Anima for anime and 3D camera views, and Kandinsky, Face Repair and SeedVR2 for upscaling and restoration.");
+        A("左侧导航按「创作工具」和「系统」分组：Moss 适合通用图像创作与编辑，Qwen / Z-Image / Ideogram 4.6 / Krea 2 侧重文生图，Anima 支持二次元与 3D 视角，Kandinsky、面部修复与 SeedVR2 用于放大和修复。",
+            "The sidebar groups Create and System tools: Moss for general creation and editing, Qwen / Z-Image / Ideogram 4.6 / Krea 2 for text-to-image, Anima for anime and 3D camera views, and Kandinsky, Face Repair and SeedVR2 for upscaling and restoration.");
         A("悬停展开", "Hover to expand");
         A("鼠标移入导航栏即可展开，点击图钉可让它固定常驻",
             "Move the pointer over the sidebar to expand it; click the pin to keep it open");
@@ -901,6 +901,107 @@ public static class LocalizationCatalog
         A("必需组件，FLUX.2 VAE，仅 1 个版本；放 models/vae", "Required component, FLUX.2 VAE, single version; place in models/vae");
         A("0.34 GB · 与 Ideogram 4.0 共用", "0.34 GB · shared with Ideogram 4.0");
         A("Comfy-Org Ideogram-4 仓库", "Comfy-Org Ideogram-4 repository");
+
+        // ===== Krea 2 文生图 =====
+        A("Krea 2", "Krea 2");
+        A("Krea 2 · 文生图（Turbo 8 步 / RAW 52 步 · 风格 LoRA）", "Krea 2 · Text to Image (Turbo 8 steps / RAW 52 steps · Style LoRA)");
+        A("Krea AI · 文生图 Turbo / RAW · 风格 LoRA", "Krea AI · Text to Image Turbo / RAW · Style LoRA");
+        A("根据所选主模型自动识别 Turbo（8 步 · CFG 1.0）或 RAW（52 步 · CFG 3.5）", "Automatically detects Turbo (8 steps · CFG 1.0) or RAW (52 steps · CFG 3.5) from the selected main model");
+        A("RAW 原版单边超过 1024 px 可能降低细节，建议切换到 Turbo 或降低分辨率", "RAW originals above 1024 px per side may lose detail; switch to Turbo or lower the resolution");
+        A("采样参数", "Sampling");
+        A("步数（Steps）", "Steps");
+        A("引导系数（CFG）", "CFG");
+        A("风格 LoRA（可选）", "Style LoRA (optional)");
+        A("不使用风格 LoRA", "No style LoRA");
+        A("LoRA 强度", "LoRA strength");
+        A("分块 VAE 解码（省显存）", "Tiled VAE decode (saves VRAM)");
+        A("解码改用 VAEDecodeTiled 分块执行，降低大尺寸输出的显存峰值；不放大画面，输出尺寸仍为上方所选尺寸", "Decodes with VAEDecodeTiled in tiles to lower peak VRAM on large outputs; does not upscale and keeps the size chosen above");
+        A("负面提示词", "Negative prompt");
+        A("Turbo 推荐 CFG 1.0（负面词不参与引导，建议留空）；RAW 推荐 CFG 3.5，可按需填写负面词。", "Turbo uses CFG 1.0 (negative prompt is ignored; leave empty); RAW uses CFG 3.5 and accepts a negative prompt.");
+        A("在大窗口中编辑提示词", "Edit prompt in a large window");
+        A("在大窗口中编辑负面提示词", "Edit negative prompt in a large window");
+        A("UNet 模型", "UNet model");
+        A("文本编码器（CLIP）", "Text encoder (CLIP)");
+        A("VAE 模型", "VAE model");
+        A("请先输入提示词", "Please enter a prompt first");
+        A("请先选择{0}", "Please select {0}");
+        A("Krea 2 模型：主模型放 diffusion_models，Qwen3-VL 文本编码器放 text_encoders，Qwen-Image VAE 放 vae；默认 Turbo INT8 ConvRot + Qwen3-VL 4B FP8 + Qwen-Image VAE", "Krea 2 models: main model in diffusion_models, Qwen3-VL text encoder in text_encoders, Qwen-Image VAE in vae; defaults are Turbo INT8 ConvRot + Qwen3-VL 4B FP8 + Qwen-Image VAE");
+        A("可选：官方 9 种风格 LoRA（暗黑水墨 / 点阵 / 水彩 / 复古动漫 等），选中后自动追加触发词", "Optional: 9 official style LoRAs (Darkbrush / Dot Matrix / Watercolor / Retro Anime, etc.); selecting one appends its trigger word automatically");
+        A("未检测到本地 LoRA：可前往「设置 → 模型下载 → Krea 2」获取官方风格 LoRA", "No local LoRAs found: go to Settings → Model downloads → Krea 2 to get the official style LoRAs");
+        A("将应用所选 LoRA · 强度 {0}", "Applies the selected LoRA · strength {0}");
+        A("将应用所选 LoRA，不额外追加触发词", "Applies the selected LoRA without appending a trigger word");
+        A("未登记的风格不自动追加触发词", "No automatic trigger word for unregistered styles");
+        A("提示：RAW 原版单边超过 1024 px 可能降低细节，Turbo 支持 1024–2048 px", "Tip: RAW originals above 1024 px per side may lose detail; Turbo supports 1024–2048 px");
+        A("已读取 {0} 个本地模型（其中 Krea 2 主模型 {1} 个） · {2} 个 LoRA", "{0} local models detected ({1} Krea 2 main models) · {2} LoRAs");
+        A("未设置模型目录，使用默认 Krea 2 模型文件名", "No models folder configured; using default Krea 2 model filenames");
+        A("模型目录中未找到模型，使用默认 Krea 2 模型文件名", "No models found in the models folder; using default Krea 2 model filenames");
+        A("Krea 2 生成结果", "Krea 2 result");
+        A("编辑 Krea 2 提示词", "Edit Krea 2 prompt");
+        A("文生图 · {0} × {1} · {2}", "Text to Image · {0} × {1} · {2}");
+        A("小羊正在等待你的灵感", "The sheep is waiting for your idea");
+        A("输入提示词，选择 Krea 2 模型后点击生成", "Enter a prompt, pick a Krea 2 model and click Generate");
+        A("正在生成", "Generating");
+        A("应用提示词", "Apply prompt");
+        A("应用负面提示词", "Apply negative prompt");
+        A("编辑负面提示词", "Edit negative prompt");
+        A("编辑提示词", "Edit prompt");
+        A("不自动追加触发词", "No automatic trigger word");
+
+        // ===== Krea 2 模型下载 =====
+        A("Krea 2（文生图 · Turbo / RAW · 风格 LoRA）", "Krea 2 (Text to Image · Turbo / RAW · Style LoRA)");
+        A("主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，风格 LoRA 放 loras（可选，选中后自动追加触发词）。INT8 Turbo 套装约 17.7 GB。",
+            "Pick one version each of the main model and text encoder, plus Qwen-Image VAE. Turbo: 8 steps · CFG 1.0 (1024–2048 px per side). RAW: 52 steps · CFG 3.5 (≤ 1024 px per side). Place the main model in diffusion_models, text encoder in text_encoders, VAE in vae, and style LoRAs in loras (optional; the trigger word is appended automatically). INT8 Turbo bundle is about 17.7 GB.");
+        A("任选 1 个版本；推荐 Turbo INT8 ConvRot（当前工作流默认，12.57 GB），显存有限可选 NVFP4，需要非蒸馏原版或高精度可选 RAW / BF16",
+            "Pick one version; Turbo INT8 ConvRot recommended (workflow default, 12.57 GB), NVFP4 for limited VRAM, or RAW / BF16 for original non-distilled or high precision");
+        A("Turbo INT8 ConvRot", "Turbo INT8 ConvRot");
+        A("12.57 GB · Turbo 默认，8 步 · CFG 1.0", "12.57 GB · Turbo default, 8 steps · CFG 1.0");
+        A("Turbo 推荐", "Turbo Recommended");
+        A("Turbo NVFP4", "Turbo NVFP4");
+        A("7.15 GB · 体积最小，适合显存有限", "7.15 GB · smallest, for limited VRAM");
+        A("Turbo FP8 Scaled", "Turbo FP8 Scaled");
+        A("12.24 GB · Turbo 备选", "12.24 GB · Turbo alternative");
+        A("Turbo BF16 原版", "Turbo BF16 Original");
+        A("24.48 GB · Turbo 全精度原版", "24.48 GB · Turbo full-precision original");
+        A("RAW FP8 Scaled", "RAW FP8 Scaled");
+        A("12.24 GB · RAW 默认，52 步 · CFG 3.5", "12.24 GB · RAW default, 52 steps · CFG 3.5");
+        A("RAW 推荐", "RAW Recommended");
+        A("RAW INT8 ConvRot", "RAW INT8 ConvRot");
+        A("12.57 GB · RAW 备选", "12.57 GB · RAW alternative");
+        A("RAW BF16 原版", "RAW BF16 Original");
+        A("24.48 GB · RAW 全精度原版", "24.48 GB · RAW full-precision original");
+        A("任选 1 个版本；推荐 Qwen3-VL 4B FP8 Scaled（当前工作流默认），显存有限可选 INT8 ConvRot，显存充足可选 BF16",
+            "Pick one version; Qwen3-VL 4B FP8 Scaled recommended (workflow default), INT8 ConvRot for limited VRAM, BF16 with ample VRAM");
+        A("Qwen3-VL 4B FP8 Scaled", "Qwen3-VL 4B FP8 Scaled");
+        A("4.88 GB · 当前工作流默认", "4.88 GB · workflow default");
+        A("Qwen3-VL 4B INT8 ConvRot", "Qwen3-VL 4B INT8 ConvRot");
+        A("4.52 GB · 省显存", "4.52 GB · saves VRAM");
+        A("Qwen3-VL 4B BF16 原版", "Qwen3-VL 4B BF16 Original");
+        A("8.27 GB · 高精度", "8.27 GB · high precision");
+        A("必需组件，Qwen-Image VAE，仅 1 个版本；放 models/vae（可与 Qwen / MOSS 工作流共用）", "Required component, Qwen-Image VAE, single version; place in models/vae (shared with Qwen / MOSS workflows)");
+        A("Qwen Image VAE", "Qwen Image VAE");
+        A("0.24 GB · 242 MB，Krea 2 / Qwen 系列共用", "0.24 GB · 242 MB, shared by Krea 2 / Qwen series");
+        A("风格 LoRA（可选）", "Style LoRA (optional)");
+        A("官方 9 种风格 LoRA，按需任选、不限数量；放 models/loras。选中后工作流自动追加触发词，推荐强度 1.0", "9 official style LoRAs; pick any number as needed and place them in models/loras. The trigger word is appended automatically; recommended strength 1.0");
+        A("官方", "Official");
+        A("Darkbrush 墨色水墨", "Darkbrush");
+        A("Dot Matrix 单色点阵", "Dot Matrix");
+        A("Kids Drawing 童趣手绘", "Kids Drawing");
+        A("Neon Drip 霓虹抽象", "Neon Drip");
+        A("Rainy Window 雨窗氛围", "Rainy Window");
+        A("Retro Anime 紫色复古动漫", "Retro Anime");
+        A("Soft Watercolor 艺术水彩", "Soft Watercolor");
+        A("Sunset Blur 日落动感模糊", "Sunset Blur");
+        A("Vintage Tarot 复古塔罗", "Vintage Tarot");
+        A("0.44 GB · 触发词 monochrome ink wash style", "0.44 GB · trigger: monochrome ink wash style");
+        A("0.44 GB · 触发词 monochrome stippling style", "0.44 GB · trigger: monochrome stippling style");
+        A("0.44 GB · 触发词 naive expressive sketch style", "0.44 GB · trigger: naive expressive sketch style");
+        A("0.44 GB · 触发词 textured abstract style", "0.44 GB · trigger: textured abstract style");
+        A("0.44 GB · 触发词 rainy window style", "0.44 GB · trigger: rainy window style");
+        A("0.44 GB · 触发词 purple retro anime style", "0.44 GB · trigger: purple retro anime style");
+        A("0.44 GB · 触发词 art deco watercolor style", "0.44 GB · trigger: art deco watercolor style");
+        A("0.44 GB · 触发词 ethereal motion blur style", "0.44 GB · trigger: ethereal motion blur style");
+        A("0.44 GB · 触发词 vintage tarot style", "0.44 GB · trigger: vintage tarot style");
+        A("HF 镜像仓库", "HF mirror repository");
 
         return d;
     }

@@ -221,8 +221,12 @@
     "src/SheepComfy.Plugin.Moss/Views/StyleLoraPanel.xaml.cs": "LA-F916-6C8D-3EFE",
     "src/SheepComfy.Plugin.Moss/Views/UpscaleView.xaml": "LA-D180-100D-6DB9",
     "src/SheepComfy.Plugin.Moss/Views/UpscaleView.xaml.cs": "LA-EB56-076C-086A",
+    "src/SheepComfy.Plugin.Moss/Views/Krea2View.xaml": "LA-9E7C-9C29-3261",
+    "src/SheepComfy.Plugin.Moss/Views/Krea2View.xaml.cs": "LA-5C98-0A6E-792E",
     "src/SheepComfy.Plugin.Moss/Views/ZImageView.xaml": "LA-004B-E582-4A0F",
     "src/SheepComfy.Plugin.Moss/Views/ZImageView.xaml.cs": "LA-1242-C482-7B0F",
+    "src/SheepComfy.Plugin.Moss/ViewModels/Krea2ViewModel.cs": "LA-4CFC-22D2-403F",
+    "src/SheepComfy.Plugin.Moss/Krea2Plugin.cs": "LA-36CA-3833-57B8",
     "src/SheepComfy.Plugin.Moss/ZImagePlugin.cs": "LA-32CA-E7C8-33DF"
   }
 }

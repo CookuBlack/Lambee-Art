@@ -34,15 +34,15 @@
 
 | | |
 | --- | --- |
-| 🧩 **插件化工作流** | 8 个创作工具以插件清单动态发现、按需加载，支持在「设置 → 导航栏管理」中启用 / 隐藏 / 排序 / 分组 |
-| 🎛 **一个外壳，五种模型家族** | Moss / Qwen / Z-Image / Anima / Ideogram / Kandinsky / SeedVR2 统一交互语言：同一套卡片、滑杆、比例与尺寸控件 |
+| 🧩 **插件化工作流** | 9 个创作工具以插件清单动态发现、按需加载，支持在「设置 → 导航栏管理」中启用 / 隐藏 / 排序 / 分组 |
+| 🎛 **一个外壳，多模型家族** | Moss / Qwen / Z-Image / Krea 2 / Anima / Ideogram / Kandinsky / SeedVR2 统一交互语言：同一套卡片、滑杆、比例与尺寸控件 |
 | 📡 **实时预览** | 生成过程中节流解码预览帧（`LivePreviewPump`：单飞 worker、只保留最新帧、384px 解码、epoch 丢弃旧结果），高频推理也不卡界面 |
 | 🗂 **会整理的图库** | 多来源目录、子文件夹卡片 / 展开、关键词搜索、色块筛选、色彩特征索引加速、右侧详情、独立小窗查看 |
 | ♻️ **回收站** | 删除先入「设置 → 回收站」，最长保留 **30 天**，可点开看大图、恢复原位置、彻底删除或清空 |
 | 🎠 **幻灯片轮播** | 全屏放映图库作品，图片之间使用溶解、淡入淡出等**纯图片转场**，随机播放时控制条自动隐身 |
 | 🖥 **资源监视** | 桌面右下角悬浮球常驻显示 CPU / 内存 / GPU / 显存，展开可看详情并一键安全释放显存 |
 | 🌗 **三套主题 · 双语** | 跟随系统 / 深色纯灰 / 浅色奶白；简体中文 / English 即时切换，无需重启 |
-| 📦 **开箱即用的安装包** | 约 80 MB 的离线安装包自带 .NET 8 自包含运行时与全部 8 个工作流插件，免装运行库 |
+| 📦 **开箱即用的安装包** | 约 80 MB 的离线安装包自带 .NET 8 自包含运行时与全部 9 个工作流插件，免装运行库 |
 
 ---
 
@@ -68,7 +68,7 @@
 
 ---
 
-## 🧩 创作工具（8 个插件）
+## 🧩 创作工具（9 个插件）
 
 | 工具 | 主要能力 |
 | --- | --- |
@@ -80,6 +80,7 @@
 | **Kandinsky ImageSR** | AI 超分辨率无损放大 |
 | **Ideogram 4.6** | 开放权重文生图与图像编辑（Magic Prompt / Snapback） |
 | **SeedVR2 放大** | 一步式扩散图像修复与超分辨率放大（3B / 7B） |
+| **Krea 2** | Krea AI 文生图：Turbo（8 步 · CFG 1.0）/ RAW（52 步 · CFG 3.5）模型自动推荐采样参数，9 种官方风格 LoRA 自动追加触发词，支持分块 VAE 解码省显存 |
 
 ---
 
@@ -124,8 +125,8 @@ flowchart LR
     Queue["任务队列 / 会话历史"]
     Client["ComfyUI 客户端 / 进程托管"]
   end
-  subgraph Plugins["SheepComfy.Plugin.Moss · 8 个插件"]
-    P1["Moss / Qwen / Z-Image / Anima"]
+  subgraph Plugins["SheepComfy.Plugin.Moss · 9 个插件"]
+    P1["Moss / Qwen / Z-Image / Krea 2 / Anima"]
     P2["Ideogram / Kandinsky / SeedVR2 / 面部修复"]
   end
   Shell --> Core
@@ -137,7 +138,7 @@ flowchart LR
 
 **设计要点**
 
-- **分层清晰**：`Core` 不依赖界面，负责设置、图库、回收站、队列、ComfyUI 客户端、主题 / 语言基础与模型下载目录；`App` 是纯展示外壳；`Plugin.Moss` 承载 8 个插件入口、工作流与资源。
+- **分层清晰**：`Core` 不依赖界面，负责设置、图库、回收站、队列、ComfyUI 客户端、主题 / 语言基础与模型下载目录；`App` 是纯展示外壳；`Plugin.Moss` 承载 9 个插件入口、工作流与资源。
 - **插件即目录**：构建后每个插件以独立目录 + `plugin.manifest.json` 部署，外壳按清单发现与加载，新增 / 下线插件不影响主程序。
 - **安全持久化**：设置与索引采用「临时文件 + 原子替换」写入；异常日志超过 2 MB 自动轮转；退出流程按步骤独立兜底，单步异常不阻断后续清理。
 - **性能优先**：预览帧节流解码、图库颜色特征固定并发度计算、界面统一 `UseLayoutRounding` / `SnapsToDevicePixels`，大图列表依然跟手。
@@ -153,7 +154,7 @@ flowchart LR
 dist\LambeeArt-Setup-1.0.0.exe
 ```
 
-- **开箱即用**：约 80 MB，已内置 .NET 8 自包含运行时（win-x64）与全部 8 个工作流插件，目标电脑无需安装 .NET 或其它依赖。
+- **开箱即用**：约 80 MB，已内置 .NET 8 自包含运行时（win-x64）与全部 9 个工作流插件，目标电脑无需安装 .NET 或其它依赖。
 - **按用户安装**：默认安装到 `%LocalAppData%\Programs\Lambee Art`，不需要管理员权限；安装向导中可点击「更改…」选择其它目录。
 - **智能目录选择**：选择的文件夹为空时直接安装到该目录；选择的文件夹非空（或为磁盘根目录）时，自动在其下创建 `Lambee Art` 子文件夹后再安装（同名非空时递增为 `Lambee Art 2` 等），避免程序文件与已有文件混在一起；已登记的专属安装目录仍沿原路径覆盖升级。
 - **安装向导**：Lambee Art 品牌主题界面，包含欢迎页（安装位置、桌面 / 开始菜单快捷方式）、安装进度页、完成页与错误提示页；支持检测旧版本并预填安装目录。
@@ -203,7 +204,7 @@ pwsh -File installer\build-installer.ps1
 ### 环境要求
 
 - Windows 10 / 11（64 位）
-- 直接运行安装包时**无需安装 .NET**：安装包已自带 .NET 8 运行时与 8 个创作工作流
+- 直接运行安装包时**无需安装 .NET**：安装包已自带 .NET 8 运行时与 9 个创作工作流
 - 从源码构建需要 [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
 - 真实出图需要本地已安装 [ComfyUI](https://github.com/comfyanonymous/ComfyUI) 及对应模型
 - 推荐 NVIDIA GPU（显存依模型大小而定）
@@ -223,7 +224,7 @@ dotnet build LambeeArt.sln -c Release
 ```
 
 > 如果应用正在运行，先关闭它再构建，否则输出目录下的 DLL 会被占用。
-> 构建会自动把 `SheepComfy.Plugin.Moss` 部署为 8 个插件目录（`plugins\Anima`、`Ideogram`、`Inpaint`、`Moss`、`Qwen`、`SeedVR2`、`Upscale`、`ZImage`）。
+> 构建会自动把 `SheepComfy.Plugin.Moss` 部署为 9 个插件目录（`plugins\Anima`、`Ideogram`、`Inpaint`、`Krea2`、`Moss`、`Qwen`、`SeedVR2`、`Upscale`、`ZImage`）。
 
 ### 2. 启动
 
@@ -257,7 +258,8 @@ dotnet build LambeeArt.sln -c Release
 - 提供 ModelScope、HuggingFace 镜像（`hf-mirror.com`）与 HF 原站链接，点击用浏览器打开；
 - 下载后放入「模型目录」对应子文件夹（如 `diffusion_models`、`text_encoders`、`vae`、`loras`）；
 - 下载完成后点击「重新检测」刷新安装状态；
-- Ideogram 4.6 权重需先在 Hugging Face 同意非商用许可。
+- Ideogram 4.6 权重需先在 Hugging Face 同意非商用许可；
+- Krea 2 模型位于 **Comfy-Org/Krea-2** 仓库：主模型可任选 Turbo / RAW 版本（默认 `krea2_turbo_int8_convrot.safetensors`），文本编码器选 `qwen3vl_4b_fp8_scaled.safetensors`，VAE 选 `qwen_image_vae.safetensors`，另提供 9 种官方风格 LoRA 供按需下载；工作流页切换 RAW 模型时会自动切换为 52 步 · CFG 3.5，切换回 Turbo 自动恢复 8 步 · CFG 1.0。
 
 ---
 
@@ -273,7 +275,7 @@ docs/copyright-fingerprints.json # 全部源码文件的逐文件指纹清单
 src/
   SheepComfy.Core/             # 核心服务：设置、图库、回收站、队列、ComfyUI 客户端、主题/语言基础、模型下载目录等
   SheepComfy.App/              # WPF 外壳：主窗口、导航、首页、图库、设置、指南、幻灯片、资源监视
-  SheepComfy.Plugin.Moss/      # 共享插件程序集：8 个插件入口、工作流与资源
+  SheepComfy.Plugin.Moss/      # 共享插件程序集：9 个插件入口、工作流与资源
 installer/
   build-installer.ps1          # 底层安装包制作脚本（由根目录 build.ps1 调用）
   LambeeArt.Setup/             # net48 WPF 安装向导（嵌入式 payload、快捷方式、卸载登记）
@@ -399,7 +401,7 @@ showcase/                      # 界面设计展示页
 
 即使源码被改名、搬移或二次分发，仍可通过以下四层指纹追溯到原作者：
 
-- **源码文件头**：`src/` 与 `installer/` 下全部 200+ 个 `.cs` / `.xaml` / `.csproj` 文件均带版权声明与逐文件指纹 `Author fingerprint: LA-XXXX-XXXX-XXXX`（算法：`SHA-256("Lambee Art|Cooku Black|CookuBlack|" + 相对路径)` 前 12 位十六进制）；
+- **源码文件头**：`src/` 与 `installer/` 下全部 215 个 `.cs` / `.xaml` / `.csproj` 文件均带版权声明与逐文件指纹 `Author fingerprint: LA-XXXX-XXXX-XXXX`（算法：`SHA-256("Lambee Art|Cooku Black|CookuBlack|" + 相对路径)` 前 12 位十六进制）；
 - **程序集元数据**：`LambeeArt.exe`、`SheepComfy.Core.dll`、插件、安装器与卸载器均写入 `Company` / `Copyright` / `RepositoryUrl` 以及 `AssemblyMetadata`（`Author`、`AuthorUrl`、`RepositoryUrl`、`License`、`CopyrightFingerprint`），Windows 文件属性「详细信息」中同样可见 **Cooku Black** 的版权信息；
 - **零宽字符隐形水印**：`CookuBlack|Lambee-Art|2026|PolyForm-Noncommercial-1.0.0` 以 `U+200B/U+200C/U+2060` 编码后静态编译进 `SheepComfy.Core.dll` 的字符串堆，并在应用启动时写入资源 `LambeeArt.Provenance`，可用 `WorkFingerprint.DecodeInvisible` 解码；
 - **界面与文档**：软件「设置 → 关于」页公开展示作者、许可与主指纹；完整算法、校验脚本与清单见 [`docs/COPYRIGHT-FINGERPRINTS.md`](docs/COPYRIGHT-FINGERPRINTS.md) 与 [`docs/copyright-fingerprints.json`](docs/copyright-fingerprints.json)。

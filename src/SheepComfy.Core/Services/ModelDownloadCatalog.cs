@@ -54,6 +54,13 @@ public static class ModelDownloadCatalog
 
     private static ModelDownloadLink L(string label, string url, string kind = "mirror") => new(label, url, kind);
 
+    private const string KreaRepo = "Comfy-Org/Krea-2";
+    private static IReadOnlyList<ModelDownloadLink> KreaLinks(string folder, string fileName) => new[]
+    {
+        L("HF 镜像", Mirror(KreaRepo, $"{folder}/{fileName}")),
+        L("HF 原站", $"https://huggingface.co/{KreaRepo}/resolve/main/{folder}/{fileName}", "huggingface")
+    };
+
     private static string[] Paths(string folder, string fileName) => folder switch
     {
         "diffusion_models" => new[] { $"diffusion_models/{fileName}", $"unet/{fileName}" },
@@ -746,6 +753,68 @@ public static class ModelDownloadCatalog
                             {
                                 "vae/flux2-vae.safetensors"
                             })
+                    })
+            }),
+
+        new("krea2", "Krea 2（文生图 · Turbo / RAW · 风格 LoRA）",
+            "主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，风格 LoRA 放 loras（可选，选中后自动追加触发词）。INT8 Turbo 套装约 17.7 GB。",
+            new List<ModelDownloadSlot>
+            {
+                new("主模型", "任选 1 个版本；推荐 Turbo INT8 ConvRot（当前工作流默认，12.57 GB），显存有限可选 NVFP4，需要非蒸馏原版或高精度可选 RAW / BF16",
+                    new List<ModelDownloadItem>
+                    {
+                        new("Turbo INT8 ConvRot", "12.57 GB · Turbo 默认，8 步 · CFG 1.0", "krea2_turbo_int8_convrot.safetensors", "12.57 GB", "diffusion_models",
+                            KreaLinks("diffusion_models", "krea2_turbo_int8_convrot.safetensors"), null, "Turbo 推荐"),
+                        new("Turbo NVFP4", "7.15 GB · 体积最小，适合显存有限", "krea2_turbo_nvfp4.safetensors", "7.15 GB", "diffusion_models",
+                            KreaLinks("diffusion_models", "krea2_turbo_nvfp4.safetensors"), null, "低显存"),
+                        new("Turbo FP8 Scaled", "12.24 GB · Turbo 备选", "krea2_turbo_fp8_scaled.safetensors", "12.24 GB", "diffusion_models",
+                            KreaLinks("diffusion_models", "krea2_turbo_fp8_scaled.safetensors"), null, "备选"),
+                        new("Turbo BF16 原版", "24.48 GB · Turbo 全精度原版", "krea2_turbo_bf16.safetensors", "24.48 GB", "diffusion_models",
+                            KreaLinks("diffusion_models", "krea2_turbo_bf16.safetensors"), null, "原版"),
+                        new("RAW FP8 Scaled", "12.24 GB · RAW 默认，52 步 · CFG 3.5", "krea2_raw_fp8_scaled.safetensors", "12.24 GB", "diffusion_models",
+                            KreaLinks("diffusion_models", "krea2_raw_fp8_scaled.safetensors"), null, "RAW 推荐"),
+                        new("RAW INT8 ConvRot", "12.57 GB · RAW 备选", "krea2_raw_int8_convrot.safetensors", "12.57 GB", "diffusion_models",
+                            KreaLinks("diffusion_models", "krea2_raw_int8_convrot.safetensors"), null, "RAW"),
+                        new("RAW BF16 原版", "24.48 GB · RAW 全精度原版", "krea2_raw_bf16.safetensors", "24.48 GB", "diffusion_models",
+                            KreaLinks("diffusion_models", "krea2_raw_bf16.safetensors"), null, "原版")
+                    }),
+                new("文本编码器", "任选 1 个版本；推荐 Qwen3-VL 4B FP8 Scaled（当前工作流默认），显存有限可选 INT8 ConvRot，显存充足可选 BF16",
+                    new List<ModelDownloadItem>
+                    {
+                        new("Qwen3-VL 4B FP8 Scaled", "4.88 GB · 当前工作流默认", "qwen3vl_4b_fp8_scaled.safetensors", "4.88 GB", "text_encoders",
+                            KreaLinks("text_encoders", "qwen3vl_4b_fp8_scaled.safetensors"), null, "推荐"),
+                        new("Qwen3-VL 4B INT8 ConvRot", "4.52 GB · 省显存", "qwen3vl_4b_int8_convrot.safetensors", "4.52 GB", "text_encoders",
+                            KreaLinks("text_encoders", "qwen3vl_4b_int8_convrot.safetensors"), null, "低显存"),
+                        new("Qwen3-VL 4B BF16 原版", "8.27 GB · 高精度", "qwen3vl_4b_bf16.safetensors", "8.27 GB", "text_encoders",
+                            KreaLinks("text_encoders", "qwen3vl_4b_bf16.safetensors"), null, "原版")
+                    }),
+                new("VAE", "必需组件，Qwen-Image VAE，仅 1 个版本；放 models/vae（可与 Qwen / MOSS 工作流共用）",
+                    new List<ModelDownloadItem>
+                    {
+                        new("Qwen Image VAE", "0.24 GB · 242 MB，Krea 2 / Qwen 系列共用", "qwen_image_vae.safetensors", "0.24 GB", "vae",
+                            KreaLinks("vae", "qwen_image_vae.safetensors"))
+                    }),
+                new("风格 LoRA（可选）", "官方 9 种风格 LoRA，按需任选、不限数量；放 models/loras。选中后工作流自动追加触发词，推荐强度 1.0",
+                    new List<ModelDownloadItem>
+                    {
+                        new("Darkbrush 墨色水墨", "0.44 GB · 触发词 monochrome ink wash style", "krea2_darkbrush.safetensors", "0.44 GB", "loras",
+                            KreaLinks("loras", "krea2_darkbrush.safetensors"), null, "官方"),
+                        new("Dot Matrix 单色点阵", "0.44 GB · 触发词 monochrome stippling style", "krea2_dotmatrix.safetensors", "0.44 GB", "loras",
+                            KreaLinks("loras", "krea2_dotmatrix.safetensors"), null, "官方"),
+                        new("Kids Drawing 童趣手绘", "0.44 GB · 触发词 naive expressive sketch style", "krea2_kidsdrawing.safetensors", "0.44 GB", "loras",
+                            KreaLinks("loras", "krea2_kidsdrawing.safetensors"), null, "官方"),
+                        new("Neon Drip 霓虹抽象", "0.44 GB · 触发词 textured abstract style", "krea2_neondrip.safetensors", "0.44 GB", "loras",
+                            KreaLinks("loras", "krea2_neondrip.safetensors"), null, "官方"),
+                        new("Rainy Window 雨窗氛围", "0.44 GB · 触发词 rainy window style", "krea2_rainywindow.safetensors", "0.44 GB", "loras",
+                            KreaLinks("loras", "krea2_rainywindow.safetensors"), null, "官方"),
+                        new("Retro Anime 紫色复古动漫", "0.44 GB · 触发词 purple retro anime style", "krea2_retroanime.safetensors", "0.44 GB", "loras",
+                            KreaLinks("loras", "krea2_retroanime.safetensors"), null, "官方"),
+                        new("Soft Watercolor 艺术水彩", "0.44 GB · 触发词 art deco watercolor style", "krea2_softwatercolor.safetensors", "0.44 GB", "loras",
+                            KreaLinks("loras", "krea2_softwatercolor.safetensors"), null, "官方"),
+                        new("Sunset Blur 日落动感模糊", "0.44 GB · 触发词 ethereal motion blur style", "krea2_sunsetblur.safetensors", "0.44 GB", "loras",
+                            KreaLinks("loras", "krea2_sunsetblur.safetensors"), null, "官方"),
+                        new("Vintage Tarot 复古塔罗", "0.44 GB · 触发词 vintage tarot style", "krea2_vintagetarot.safetensors", "0.44 GB", "loras",
+                            KreaLinks("loras", "krea2_vintagetarot.safetensors"), null, "官方")
                     })
             })
     };

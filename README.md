@@ -45,17 +45,22 @@
 
 ## 🎨 示例作品
 
-> 以下作品均由 Lambee Art 工作流生成（对应不同插件与画风），点击图片可查看原图细节。
+> 以下作品均由 Lambee Art 的 **Anima Turbo v1.2** 工作流生成（768×1368 竖版，8 步蒸馏），点击图片可查看原图细节。
 
 <p align="center">
-  <img src="docs/images/gallery-01.jpg" width="31%" alt="示例作品 1" />
-  <img src="docs/images/gallery-02.jpg" width="31%" alt="示例作品 2" />
-  <img src="docs/images/gallery-03.jpg" width="31%" alt="示例作品 3" />
+  <img src="docs/images/gallery-01.jpg" width="28%" alt="夏日海边兔耳少女" />
+  <img src="docs/images/gallery-02.jpg" width="28%" alt="游乐园兔耳少女与棉花糖" />
+  <img src="docs/images/gallery-03.jpg" width="28%" alt="雪夜撑伞的银发兽耳少年" />
 </p>
 <p align="center">
-  <img src="docs/images/gallery-04.jpg" width="31%" alt="示例作品 4" />
-  <img src="docs/images/gallery-05.jpg" width="31%" alt="示例作品 5" />
-  <img src="docs/images/gallery-06.jpg" width="31%" alt="示例作品 6" />
+  <img src="docs/images/gallery-04.jpg" width="28%" alt="涂鸦背景的街头滑板少年" />
+  <img src="docs/images/gallery-05.jpg" width="28%" alt="咖啡店里的黑发兽耳侍者" />
+  <img src="docs/images/gallery-06.jpg" width="28%" alt="古镇提剑的黑衣剑客" />
+</p>
+<p align="center">
+  <img src="docs/images/gallery-07.jpg" width="28%" alt="雪林中的红围巾白发少女" />
+  <img src="docs/images/gallery-08.jpg" width="28%" alt="森林里提莓果篮的狐耳少女" />
+  <img src="docs/images/gallery-09.jpg" width="28%" alt="图书馆里的银发猫耳少女" />
 </p>
 
 ---

@@ -24,7 +24,7 @@ SHA-256("Lambee Art|Cooku Black|CookuBlack|https://github.com/CookuBlack/Lambee-
 
 ### 1. 源码文件头：逐文件唯一指纹
 
-`src/` 与 `installer/` 下全部 `.cs`、`.xaml`、`.csproj`（以及 `Directory.Build.props`、安装包构建脚本、展示页脚本）的文件头都带有统一版权声明与**逐文件指纹**，例如 `src/SheepComfy.App/App.xaml.cs`：
+`src/` 与 `installer/` 下全部 `.cs`、`.xaml`、`.csproj`（以及 `Directory.Build.props`、根目录一键构建脚本 `build.ps1`、安装包构建脚本 `installer/build-installer.ps1`、展示页脚本 `showcase/build.py`）的文件头都带有统一版权声明与**逐文件指纹**，例如 `src/SheepComfy.App/App.xaml.cs`：
 
 ```csharp
 // ============================================================================

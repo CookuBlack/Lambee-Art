@@ -176,7 +176,19 @@ LambeeArt-Setup-1.0.0.exe --silent --dir="D:\Apps\Lambee Art" --no-shortcuts --n
 
 ### 重新制作安装包
 
-安装器与卸载器是 `installer\` 下的两个轻量 WPF 项目（目标框架 `net48`，直接复用 Windows 10/11 自带运行时），构建脚本会依次完成 Release 构建、自包含发布、合入插件与卸载器、压缩 payload、嵌入并编译安装器：
+安装器与卸载器是 `installer\` 下的两个轻量 WPF 项目（目标框架 `net48`，直接复用 Windows 10/11 自带运行时），打包流程会依次完成 Release 构建、自包含发布、合入插件与卸载器、压缩 payload、嵌入并编译安装器。
+
+推荐在仓库根目录使用一键构建脚本 `build.ps1`（自动检查环境与占用进程、支持清理和打开输出目录）：
+
+```powershell
+pwsh -File .\build.ps1                  # 完整构建：Release + 自包含发布 + 安装包
+pwsh -File .\build.ps1 -Mode App        # 只编译 Release 解决方案（快速验证代码）
+pwsh -File .\build.ps1 -Mode Installer  # 复用上次发布暂存目录，只重新打包安装包
+pwsh -File .\build.ps1 -Version 1.1.0   # 指定安装包版本号（默认读取 App 项目的 <Version>）
+pwsh -File .\build.ps1 -Clean -OpenDist # 清理临时产物后完整构建，并在资源管理器中选中安装包
+```
+
+需要单独控制打包流程时，也可以直接调用底层脚本：
 
 ```powershell
 pwsh -File installer\build-installer.ps1
@@ -254,6 +266,7 @@ dotnet build LambeeArt.sln -c Release
 ```text
 LambeeArt.sln
 Directory.Build.props
+build.ps1                      # 一键构建脚本：应用编译 / 安装包制作（All / App / Installer）
 docs/images/                   # README 配图（主视觉、Logo、示例作品）
 docs/COPYRIGHT-FINGERPRINTS.md # 版权指纹与作者溯源说明
 docs/copyright-fingerprints.json # 全部源码文件的逐文件指纹清单
@@ -262,7 +275,7 @@ src/
   SheepComfy.App/              # WPF 外壳：主窗口、导航、首页、图库、设置、指南、幻灯片、资源监视
   SheepComfy.Plugin.Moss/      # 共享插件程序集：8 个插件入口、工作流与资源
 installer/
-  build-installer.ps1          # 一键制作安装包脚本
+  build-installer.ps1          # 底层安装包制作脚本（由根目录 build.ps1 调用）
   LambeeArt.Setup/             # net48 WPF 安装向导（嵌入式 payload、快捷方式、卸载登记）
   LambeeArt.Uninstaller/       # net48 WPF 卸载程序（复制为安装目录下的 uninstall.exe）
 dist/

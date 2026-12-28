@@ -13,6 +13,7 @@
   "invisibleWatermarkPayload": "CookuBlack|Lambee-Art|2026|PolyForm-Noncommercial-1.0.0",
   "invisibleWatermarkNote": "零宽字符水印：U+200B=0、U+200C=1、U+2060=字符分隔；程序运行期写入资源 LambeeArt.Provenance，可用 WorkFingerprint.DecodeInvisible 解码。",
   "files": {
+    "build.ps1": "LA-6A14-D09A-4F24",
     "Directory.Build.props": "LA-81F3-B997-7500",
     "installer/build-installer.ps1": "LA-F9B1-A74B-ADD8",
     "installer/LambeeArt.Setup/App.xaml": "LA-EB2C-6432-E167",

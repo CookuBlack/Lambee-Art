@@ -42,6 +42,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\SheepComfy.Core\SheepComfy.Core.csproj" />
+    <!-- 仅建立构建依赖：单独构建 / 调试 App 项目时也会同步编译并部署全部插件（不直接引用插件程序集） -->
+    <ProjectReference Include="..\SheepComfy.Plugin.Moss\SheepComfy.Plugin.Moss.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="Assets\sheep.png" />

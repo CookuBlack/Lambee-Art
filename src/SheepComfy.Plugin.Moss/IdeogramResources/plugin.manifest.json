@@ -1,0 +1,10 @@
+{
+  "Id": "ideogram46",
+  "DisplayName": "Ideogram 4.6",
+  "Description": "Ideogram 4.6 · 开放权重文生图与图像编辑（Magic Prompt / Snapback）",
+  "Group": "创作工具",
+  "DefaultOrder": 7,
+  "IconKey": "Ideogram",
+  "AssemblyFile": "SheepComfy.Plugin.Moss.dll",
+  "PluginType": "SheepComfy.Plugin.Moss.Ideogram46Plugin"
+}

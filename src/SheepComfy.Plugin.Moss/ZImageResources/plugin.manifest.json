@@ -1,0 +1,10 @@
+{
+  "Id": "zimage",
+  "DisplayName": "Z-Image Turbo",
+  "Description": "Z-Image Turbo · 文生图 / 图生图 / 边缘控制生图",
+  "Group": "创作工具",
+  "DefaultOrder": 4,
+  "IconKey": "ZImage",
+  "AssemblyFile": "SheepComfy.Plugin.Moss.dll",
+  "PluginType": "SheepComfy.Plugin.Moss.ZImagePlugin"
+}

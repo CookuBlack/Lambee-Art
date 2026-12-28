@@ -1,0 +1,10 @@
+{
+  "Id": "moss",
+  "DisplayName": "Moss Image SFT",
+  "Description": "Moss Image SFT · 图像生成工作流（文生图 / 图生图 / 动漫转真人 / 深度与边缘控制）",
+  "Group": "创作工具",
+  "DefaultOrder": 1,
+  "IconKey": "Palette",
+  "AssemblyFile": "SheepComfy.Plugin.Moss.dll",
+  "PluginType": "SheepComfy.Plugin.Moss.MossPlugin"
+}

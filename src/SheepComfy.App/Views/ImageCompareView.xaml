@@ -1,0 +1,300 @@
+<UserControl x:Class="SheepComfy.App.Views.ImageCompareView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:SheepComfy.Core.Wpf;assembly=SheepComfy.Core"
+             x:Name="Root"
+             AllowDrop="True" Drop="Root_Drop" DragOver="Root_DragOver"
+             PreviewKeyDown="Root_PreviewKeyDown"
+             Focusable="True">
+
+    <UserControl.Resources>
+        <!-- 图片上的悬浮小按钮（移除图片）：主题自适应半透明底，悬停加深 -->
+        <Style x:Key="OverlayIconButton" TargetType="Button">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="Background" Value="{DynamicResource OverlayBrush}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="13" Background="{TemplateBinding Background}"
+                                Opacity="0.86">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SlotUploadHint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextTertiary}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,10,0,0"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="20,16,20,16">
+        <Border Style="{StaticResource Card}" Padding="14">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- 工具条：对比模式 / 交换清空 + 缩放（图片上传改由画面槽位直接操作） -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Background="{DynamicResource InputBackground}" BorderBrush="{DynamicResource BorderSoft}"
+                                BorderThickness="1" CornerRadius="10" Padding="3" Height="32" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <RadioButton Content="分割线" Style="{StaticResource SegmentRadio}"
+                                             IsChecked="{Binding IsSplitMode, Mode=TwoWay}"
+                                             AutomationProperties.Name="分割线对比" ToolTip="移动鼠标即可实时移动对比条"/>
+                                <RadioButton Content="并排" Style="{StaticResource SegmentRadio}"
+                                             IsChecked="{Binding IsSideBySide, Mode=TwoWay}"
+                                             AutomationProperties.Name="并排对比" ToolTip="左右并排对比两张图"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Button Content="交换" Style="{StaticResource SoftButton}" Height="32" FontSize="11.5"
+                                Padding="10,0" Margin="10,0,0,0" Command="{Binding SwapCommand}"
+                                AutomationProperties.Name="交换两张图" ToolTip="交换左右两张图"/>
+                        <Button Content="清空" Style="{StaticResource SoftButton}" Height="32" FontSize="11.5"
+                                Padding="10,0" Margin="6,0,0,0" Command="{Binding ClearCommand}"
+                                AutomationProperties.Name="清空对比" ToolTip="清空所有图片"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                        <Button Content="&#xE71F;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                Style="{StaticResource IconButton}" Width="30" Height="30" Margin="0,0,4,0"
+                                Click="ZoomOut_Click" ToolTip="缩小" AutomationProperties.Name="缩小"/>
+                        <core:AnimatedSlider x:Name="ZoomSlider" Style="{StaticResource FlatSlider}"
+                                             Width="120" Minimum="20" Maximum="1600" Value="100"
+                                             VerticalAlignment="Center" Margin="0,0,6,0"
+                                             ValueChanged="ZoomSlider_ValueChanged"
+                                             ToolTip="缩放比例" AutomationProperties.Name="缩放比例"/>
+                        <Button Content="&#xE71E;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                Style="{StaticResource IconButton}" Width="30" Height="30" Margin="0,0,6,0"
+                                Click="ZoomIn_Click" ToolTip="放大" AutomationProperties.Name="放大"/>
+                        <TextBlock x:Name="ZoomText" Text="100%" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource Accent}" VerticalAlignment="Center"
+                                   MinWidth="40" TextAlignment="Right" Margin="0,0,8,0"/>
+                        <Button Content="适应" Style="{StaticResource SoftButton}" Height="30" FontSize="11"
+                                Padding="10,0" Margin="0,0,6,0" Click="Fit_Click"
+                                ToolTip="缩放至完整显示（双击画面也可适应）" AutomationProperties.Name="适应"/>
+                        <Button Content="1:1" Style="{StaticResource SoftButton}" Height="30" FontSize="11"
+                                Padding="10,0" Click="ActualSize_Click"
+                                ToolTip="按原始像素 1:1 显示" AutomationProperties.Name="原始大小"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- 舞台：占满剩余全部空间 -->
+                <Border Grid.Row="1" x:Name="Stage" CornerRadius="14" Background="{DynamicResource PreviewStage}"
+                        ClipToBounds="True" core:RoundedClip.CornerRadius="14" Cursor="Hand"
+                        MouseWheel="Stage_MouseWheel"
+                        MouseLeftButtonDown="Stage_MouseDown"
+                        MouseMove="Stage_MouseMove"
+                        MouseLeftButtonUp="Stage_MouseUp"
+                        LostMouseCapture="Stage_LostMouseCapture"
+                        AutomationProperties.HelpText="移动鼠标即可移动对比条；长按拖动平移、滚轮缩放、双击适应；左右两侧都可上传、从历史选择或拖入图片，支持 Ctrl+V 粘贴">
+                    <Grid x:Name="StageRoot">
+
+                        <!-- 分割线模式：两张图都在时使用，各自等比适配同一比较框并居中 -->
+                        <Grid x:Name="SplitView"
+                              Visibility="{Binding ShowSplitView, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Grid x:Name="StageContent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="StageScale" ScaleX="1" ScaleY="1"/>
+                                        <TranslateTransform x:Name="StageTranslate" X="0" Y="0"/>
+                                    </TransformGroup>
+                                </Grid.RenderTransform>
+                                <Image x:Name="SplitImageB" Stretch="Fill" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <Image x:Name="SplitImageA" Stretch="Fill" HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Image.Clip>
+                                        <RectangleGeometry x:Name="SplitClip"/>
+                                    </Image.Clip>
+                                </Image>
+
+                                <Canvas x:Name="SplitOverlay" IsHitTestVisible="False"
+                                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                                    <Rectangle x:Name="SplitDivider" Width="2" Fill="#FFFFFF" Opacity="0.92"/>
+                                </Canvas>
+                            </Grid>
+
+                            <!-- 左右角标 + 单张移除按钮 -->
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14">
+                                <Border Padding="9,5" CornerRadius="8" Background="{DynamicResource OverlayBrush}"
+                                        IsHitTestVisible="False">
+                                    <TextBlock Text="{Binding LabelA}" FontSize="10.5" Foreground="#FFFFFF"
+                                               FontWeight="SemiBold" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                                <Button Style="{StaticResource OverlayIconButton}" Margin="6,0,0,0"
+                                        Click="ClearA_Click" ToolTip="移除图 A，可重新上传"
+                                        AutomationProperties.Name="移除图 A">
+                                    <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"/>
+                                </Button>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14">
+                                <Border Padding="9,5" CornerRadius="8" Background="{DynamicResource OverlayBrush}"
+                                        IsHitTestVisible="False">
+                                    <TextBlock Text="{Binding LabelB}" FontSize="10.5" Foreground="#FFFFFF"
+                                               FontWeight="SemiBold" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                                <Button Style="{StaticResource OverlayIconButton}" Margin="6,0,0,0"
+                                        Click="ClearB_Click" ToolTip="移除图 B，可重新上传"
+                                        AutomationProperties.Name="移除图 B">
+                                    <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"/>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- 并排 / 单图布局：左右各占一半空间；缺图的一侧保留上传按钮 -->
+                        <Grid x:Name="SideBySideView"
+                              Visibility="{Binding ShowPaneLayout, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Grid x:Name="PaneA" ClipToBounds="True" Background="Transparent">
+                                <Grid x:Name="PaneAContent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="PaneAScale" ScaleX="1" ScaleY="1"/>
+                                            <TranslateTransform x:Name="PaneATranslate" X="0" Y="0"/>
+                                        </TransformGroup>
+                                    </Grid.RenderTransform>
+                                    <Image x:Name="PaneAImage" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Grid>
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14"
+                                        Padding="9,5" CornerRadius="8" Background="{DynamicResource OverlayBrush}"
+                                        IsHitTestVisible="False"
+                                        Visibility="{Binding HasA, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="{Binding LabelA}" FontSize="10.5" Foreground="#FFFFFF"
+                                               FontWeight="SemiBold" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                                <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0"
+                                        Style="{StaticResource OverlayIconButton}"
+                                        Click="ClearA_Click" ToolTip="移除图 A，可重新上传"
+                                        AutomationProperties.Name="移除图 A"
+                                        Visibility="{Binding HasA, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"/>
+                                </Button>
+
+                                <!-- 左侧空槽：保留一半空间并提供上传入口 -->
+                                <Border x:Name="PaneAUpload" CornerRadius="14" Margin="16"
+                                        Background="{DynamicResource InputBackground}"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5"
+                                        Cursor="Hand" MouseLeftButtonDown="SlotA_Click"
+                                        Visibility="{Binding HasA, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Border Width="50" Height="50" CornerRadius="25"
+                                                Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
+                                            <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" FontSize="19"
+                                                       Foreground="{DynamicResource Accent}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Button Content="上传图片" Style="{StaticResource SoftButton}" Height="34" Width="138"
+                                                FontSize="12" Margin="0,14,0,0"
+                                                Click="UploadMissingA_Click"
+                                                AutomationProperties.Name="上传图片到左侧" ToolTip="选择一张图片填入左侧"/>
+                                        <Button Style="{StaticResource GhostButton}" Height="30" Width="138"
+                                                FontSize="11" Margin="0,7,0,0" Click="PickHistoryA_Click"
+                                                AutomationProperties.Name="从历史选择到左侧" ToolTip="从本次会话的生成历史中选择一张图片填入左侧">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <TextBlock Text="&#xE81C;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBlock Text="从历史选择" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Text="点击选择、拖入或 Ctrl+V 粘贴" Style="{StaticResource SlotUploadHint}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <Border Grid.Column="1" Background="{DynamicResource BorderSoft}"/>
+
+                            <Grid x:Name="PaneB" Grid.Column="2" ClipToBounds="True" Background="Transparent">
+                                <Grid x:Name="PaneBContent" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="PaneBScale" ScaleX="1" ScaleY="1"/>
+                                            <TranslateTransform x:Name="PaneBTranslate" X="0" Y="0"/>
+                                        </TransformGroup>
+                                    </Grid.RenderTransform>
+                                    <Image x:Name="PaneBImage" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Grid>
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14"
+                                        Padding="9,5" CornerRadius="8" Background="{DynamicResource OverlayBrush}"
+                                        IsHitTestVisible="False"
+                                        Visibility="{Binding HasB, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="{Binding LabelB}" FontSize="10.5" Foreground="#FFFFFF"
+                                               FontWeight="SemiBold" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                                <Button HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,14,14,0"
+                                        Style="{StaticResource OverlayIconButton}"
+                                        Click="ClearB_Click" ToolTip="移除图 B，可重新上传"
+                                        AutomationProperties.Name="移除图 B"
+                                        Visibility="{Binding HasB, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="10"/>
+                                </Button>
+
+                                <!-- 右侧空槽：保留一半空间并提供上传入口 -->
+                                <Border x:Name="PaneBUpload" Grid.Column="0" CornerRadius="14" Margin="16"
+                                        Background="{DynamicResource InputBackground}"
+                                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5"
+                                        Cursor="Hand" MouseLeftButtonDown="SlotB_Click"
+                                        Visibility="{Binding HasB, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <Border Width="50" Height="50" CornerRadius="25"
+                                                Background="{DynamicResource AccentSoft}" HorizontalAlignment="Center">
+                                            <TextBlock Text="&#xE898;" FontFamily="Segoe MDL2 Assets" FontSize="19"
+                                                       Foreground="{DynamicResource Accent}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <Button Content="上传图片" Style="{StaticResource SoftButton}" Height="34" Width="138"
+                                                FontSize="12" Margin="0,14,0,0"
+                                                Click="UploadMissingB_Click"
+                                                AutomationProperties.Name="上传图片到右侧" ToolTip="选择一张图片填入右侧"/>
+                                        <Button Style="{StaticResource GhostButton}" Height="30" Width="138"
+                                                FontSize="11" Margin="0,7,0,0" Click="PickHistoryB_Click"
+                                                AutomationProperties.Name="从历史选择到右侧" ToolTip="从本次会话的生成历史中选择一张图片填入右侧">
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                <TextBlock Text="&#xE81C;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                <TextBlock Text="从历史选择" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock Text="点击选择、拖入或 Ctrl+V 粘贴" Style="{StaticResource SlotUploadHint}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Grid>
+
+                        </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

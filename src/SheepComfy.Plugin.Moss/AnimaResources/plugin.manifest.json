@@ -1,0 +1,10 @@
+{
+  "Id": "anima",
+  "DisplayName": "Anima Turbo v1.2",
+  "Description": "Anima Turbo v1.2 · 动漫插画文生图 / 图生图（8 步蒸馏）",
+  "Group": "创作工具",
+  "DefaultOrder": 5,
+  "IconKey": "Anima",
+  "AssemblyFile": "SheepComfy.Plugin.Moss.dll",
+  "PluginType": "SheepComfy.Plugin.Moss.AnimaPlugin"
+}

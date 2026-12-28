@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultPageItems>true</EnableDefaultPageItems>
+    <AssemblyTitle>Lambee Art</AssemblyTitle>
+    <Product>Lambee Art</Product>
+    <AssemblyName>LambeeArt</AssemblyName>
+    <Description>羊仔本地 AI 创作台</Description>
+    <ApplicationIcon>Assets\sheep.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Company>Lambee Art</Company>
+    <Copyright>Copyright © 2026 Lambee Art</Copyright>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="System.Text.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SheepComfy.Core\SheepComfy.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\sheep.png" />
+    <Resource Include="Assets\sheep_icon.png" />
+    <Resource Include="Assets\sheep.ico" />
+    <Resource Include="Assets\startup_hero.png" />
+  </ItemGroup>
+</Project>

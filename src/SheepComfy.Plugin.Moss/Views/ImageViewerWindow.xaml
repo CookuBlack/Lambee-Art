@@ -1,0 +1,63 @@
+<Window x:Class="SheepComfy.Plugin.Moss.Views.ImageViewerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="查看图片"
+        WindowStyle="None"
+        Background="#101010"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        WindowState="Maximized"
+        Topmost="True">
+
+    <Grid Background="#101010" MouseLeftButtonDown="Backdrop_Click">
+        <Grid x:Name="Stage" Margin="40" Background="Transparent"
+              MouseLeftButtonDown="Image_Click"
+              MouseMove="Stage_MouseMove" MouseWheel="Stage_MouseWheel"
+              MouseLeftButtonUp="Stage_MouseButtonUp" LostMouseCapture="Stage_LostMouseCapture"
+              Cursor="SizeAll">
+            <Image x:Name="ViewerImage" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                <Image.RenderTransform>
+                    <TransformGroup>
+                        <TranslateTransform x:Name="Translate" />
+                        <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" />
+                    </TransformGroup>
+                </Image.RenderTransform>
+            </Image>
+        </Grid>
+
+        <!-- 顶部提示 -->
+        <Border VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,26,0,0"
+                CornerRadius="12" Background="#33FFFFFF" Padding="14,8" IsHitTestVisible="False">
+            <TextBlock Text="滚轮缩放 · 按住左键拖拽移动 · 双击还原 · Esc 关闭" FontSize="12" Foreground="#F0F0F0"/>
+        </Border>
+
+        <!-- 图像尺寸与缩放比例 -->
+        <Border VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,26"
+                CornerRadius="10" Background="#33FFFFFF" Padding="12,6" IsHitTestVisible="False">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="SizeText" FontSize="12" Foreground="#F0F0F0" Margin="0,0,10,0"/>
+                <TextBlock x:Name="ZoomText" Text="100%" FontSize="12" Foreground="#F0F0F0"/>
+            </StackPanel>
+        </Border>
+
+        <!-- 关闭按钮 -->
+        <Button Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                Width="38" Height="34" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,22,22,0"
+                Foreground="#F0F0F0" Background="#33FFFFFF" BorderThickness="0" Cursor="Hand"
+                Click="Close_Click" ToolTip="关闭">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="9">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#66FFFFFF"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
+    </Grid>
+</Window>

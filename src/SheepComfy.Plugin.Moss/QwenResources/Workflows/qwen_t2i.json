@@ -1,0 +1,99 @@
+{
+  "18:1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "Qwen image-2.1-Tubro\\qwen_image_2.1_turbo_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "18:2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "type": "qwen_image"
+    }
+  },
+  "18:3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_2.1_vae_bf16.safetensors"
+    }
+  },
+  "cache": {
+    "class_type": "QwenImage21Cache",
+    "inputs": {
+      "model": ["18:1", 0],
+      "device": "auto",
+      "dtype": "default"
+    }
+  },
+  "pos": {
+    "class_type": "TextEncodeQwenImage21",
+    "inputs": {
+      "clip": ["18:2", 0],
+      "prompt": "一张高清写实摄影作品，主体清晰，光影自然，细节丰富",
+      "negative_prompt": "低画质，模糊，畸变，文字水印，错误结构",
+      "resolution": 1024,
+      "vae": ["18:3", 0]
+    }
+  },
+  "latent": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    }
+  },
+  "guider": {
+    "class_type": "CFGGuider",
+    "inputs": {
+      "model": ["cache", 0],
+      "positive": ["pos", 0],
+      "negative": ["pos", 1],
+      "cfg": 1.0
+    }
+  },
+  "sampler": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "noise": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 0
+    }
+  },
+  "sigmas": {
+    "class_type": "ManualSigmas",
+    "inputs": {
+      "sigmas": "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+    }
+  },
+  "custom": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "noise": ["noise", 0],
+      "guider": ["guider", 0],
+      "sampler": ["sampler", 0],
+      "sigmas": ["sigmas", 0],
+      "latent_image": ["latent", 0]
+    }
+  },
+  "18:8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["custom", 0],
+      "vae": ["18:3", 0]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["18:8", 0],
+      "filename_prefix": "qwen_image21_t2i"
+    }
+  }
+}

@@ -1,0 +1,171 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Include="System.IO" />
+    <Using Include="System.Text.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SheepComfy.Core\SheepComfy.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="plugin.manifest.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Workflows\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <!-- 构建后把插件整目录部署到外壳的 plugins/Moss，主外壳零改动即可发现 -->
+  <Target Name="DeployPlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <PluginDeployDir>$(MSBuildThisFileDirectory)..\SheepComfy.App\bin\$(Configuration)\net8.0-windows\plugins\Moss\</PluginDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(PluginDeployDir)" />
+    <ItemGroup>
+      <DeployFiles Include="$(TargetDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(DeployFiles)"
+          DestinationFiles="@(DeployFiles->'$(PluginDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 同一程序集同时提供独立的「局部修复」插件入口：部署到 plugins/Inpaint -->
+  <Target Name="DeployInpaintPlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <InpaintDeployDir>$(MSBuildThisFileDirectory)..\SheepComfy.App\bin\$(Configuration)\net8.0-windows\plugins\Inpaint\</InpaintDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(InpaintDeployDir)" />
+    <ItemGroup>
+      <InpaintDeployFiles Include="$(TargetDir)**\*"
+                          Exclude="$(TargetDir)plugin.manifest.json;$(TargetDir)Workflows\**\*" />
+      <InpaintResourceFiles Include="$(MSBuildThisFileDirectory)InpaintResources\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(InpaintDeployFiles)"
+          DestinationFiles="@(InpaintDeployFiles->'$(InpaintDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(InpaintResourceFiles)"
+          DestinationFiles="@(InpaintResourceFiles->'$(InpaintDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 同一程序集同时提供独立的「Qwen Image 2.1」插件入口：部署到 plugins/Qwen -->
+  <Target Name="DeployQwenPlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <QwenDeployDir>$(MSBuildThisFileDirectory)..\SheepComfy.App\bin\$(Configuration)\net8.0-windows\plugins\Qwen\</QwenDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(QwenDeployDir)" />
+    <ItemGroup>
+      <QwenDeployFiles Include="$(TargetDir)**\*"
+                       Exclude="$(TargetDir)plugin.manifest.json;$(TargetDir)Workflows\**\*" />
+      <QwenResourceFiles Include="$(MSBuildThisFileDirectory)QwenResources\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(QwenDeployFiles)"
+          DestinationFiles="@(QwenDeployFiles->'$(QwenDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(QwenResourceFiles)"
+          DestinationFiles="@(QwenResourceFiles->'$(QwenDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 同一程序集同时提供独立的「Z-Image Turbo」插件入口：部署到 plugins/ZImage -->
+  <Target Name="DeployZImagePlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <ZImageDeployDir>$(MSBuildThisFileDirectory)..\SheepComfy.App\bin\$(Configuration)\net8.0-windows\plugins\ZImage\</ZImageDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(ZImageDeployDir)" />
+    <ItemGroup>
+      <ZImageDeployFiles Include="$(TargetDir)**\*"
+                         Exclude="$(TargetDir)plugin.manifest.json;$(TargetDir)Workflows\**\*" />
+      <ZImageResourceFiles Include="$(MSBuildThisFileDirectory)ZImageResources\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ZImageDeployFiles)"
+          DestinationFiles="@(ZImageDeployFiles->'$(ZImageDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ZImageResourceFiles)"
+          DestinationFiles="@(ZImageResourceFiles->'$(ZImageDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 同一程序集同时提供独立的「Anima Turbo v1.2」插件入口：部署到 plugins/Anima -->
+  <Target Name="DeployAnimaPlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <AnimaDeployDir>$(MSBuildThisFileDirectory)..\SheepComfy.App\bin\$(Configuration)\net8.0-windows\plugins\Anima\</AnimaDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(AnimaDeployDir)" />
+    <ItemGroup>
+      <AnimaDeployFiles Include="$(TargetDir)**\*"
+                        Exclude="$(TargetDir)plugin.manifest.json;$(TargetDir)Workflows\**\*" />
+      <AnimaResourceFiles Include="$(MSBuildThisFileDirectory)AnimaResources\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(AnimaDeployFiles)"
+          DestinationFiles="@(AnimaDeployFiles->'$(AnimaDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(AnimaResourceFiles)"
+          DestinationFiles="@(AnimaResourceFiles->'$(AnimaDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 同一程序集同时提供独立的「图像放大」插件入口：部署到 plugins/Upscale -->
+  <Target Name="DeployUpscalePlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <UpscaleDeployDir>$(MSBuildThisFileDirectory)..\SheepComfy.App\bin\$(Configuration)\net8.0-windows\plugins\Upscale\</UpscaleDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(UpscaleDeployDir)" />
+    <ItemGroup>
+      <UpscaleDeployFiles Include="$(TargetDir)**\*"
+                          Exclude="$(TargetDir)plugin.manifest.json;$(TargetDir)Workflows\**\*" />
+      <UpscaleResourceFiles Include="$(MSBuildThisFileDirectory)UpscaleResources\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(UpscaleDeployFiles)"
+          DestinationFiles="@(UpscaleDeployFiles->'$(UpscaleDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(UpscaleResourceFiles)"
+          DestinationFiles="@(UpscaleResourceFiles->'$(UpscaleDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 同一程序集同时提供独立的「SeedVR2 放大」插件入口：部署到 plugins/SeedVR2 -->
+  <Target Name="DeploySeedVR2Plugin" AfterTargets="Build">
+    <PropertyGroup>
+      <SeedVR2DeployDir>$(MSBuildThisFileDirectory)..\SheepComfy.App\bin\$(Configuration)\net8.0-windows\plugins\SeedVR2\</SeedVR2DeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(SeedVR2DeployDir)" />
+    <ItemGroup>
+      <SeedVR2DeployFiles Include="$(TargetDir)**\*"
+                          Exclude="$(TargetDir)plugin.manifest.json;$(TargetDir)Workflows\**\*" />
+      <SeedVR2ResourceFiles Include="$(MSBuildThisFileDirectory)SeedVR2Resources\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SeedVR2DeployFiles)"
+          DestinationFiles="@(SeedVR2DeployFiles->'$(SeedVR2DeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SeedVR2ResourceFiles)"
+          DestinationFiles="@(SeedVR2ResourceFiles->'$(SeedVR2DeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- 同一程序集同时提供独立的「Ideogram 4.6」插件入口：部署到 plugins/Ideogram -->
+  <Target Name="DeployIdeogramPlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <IdeogramDeployDir>$(MSBuildThisFileDirectory)..\SheepComfy.App\bin\$(Configuration)\net8.0-windows\plugins\Ideogram\</IdeogramDeployDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(IdeogramDeployDir)" />
+    <ItemGroup>
+      <IdeogramDeployFiles Include="$(TargetDir)**\*"
+                           Exclude="$(TargetDir)plugin.manifest.json;$(TargetDir)Workflows\**\*" />
+      <IdeogramResourceFiles Include="$(MSBuildThisFileDirectory)IdeogramResources\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(IdeogramDeployFiles)"
+          DestinationFiles="@(IdeogramDeployFiles->'$(IdeogramDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(IdeogramResourceFiles)"
+          DestinationFiles="@(IdeogramResourceFiles->'$(IdeogramDeployDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

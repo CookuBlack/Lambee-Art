@@ -1,0 +1,10 @@
+{
+  "Id": "seedvr2",
+  "DisplayName": "SeedVR2 放大",
+  "Description": "SeedVR2 · 字节 Seed 一步式扩散图像修复与超分辨率放大（3B / 7B）",
+  "Group": "创作工具",
+  "DefaultOrder": 8,
+  "IconKey": "SeedVR2",
+  "AssemblyFile": "SheepComfy.Plugin.Moss.dll",
+  "PluginType": "SheepComfy.Plugin.Moss.SeedVR2Plugin"
+}

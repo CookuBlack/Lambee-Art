@@ -1,0 +1,10 @@
+{
+  "Id": "upscale",
+  "DisplayName": "Kandinsky ImageSR",
+  "Description": "Kandinsky ImageSR 2.0 · AI 超分辨率无损放大",
+  "Group": "创作工具",
+  "DefaultOrder": 6,
+  "IconKey": "Upscale",
+  "AssemblyFile": "SheepComfy.Plugin.Moss.dll",
+  "PluginType": "SheepComfy.Plugin.Moss.UpscalePlugin"
+}

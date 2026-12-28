@@ -1,0 +1,209 @@
+<UserControl x:Class="SheepComfy.Plugin.Moss.InpaintView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:SheepComfy.Core.Wpf;assembly=SheepComfy.Core"
+             xmlns:local="clr-namespace:SheepComfy.Plugin.Moss">
+
+    <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="320" MinWidth="280" MaxWidth="560"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*" MinWidth="380"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 参数面板 -->
+        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="18,18,14,18">
+            <ScrollViewer x:Name="ParamScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          core:AutoHideScrollBar.Enable="True">
+                <StackPanel>
+                    <TextBlock Text="面部修复" Style="{StaticResource TextTitle}"/>
+                    <TextBlock Text="涂抹面部区域 · 局部重绘五官与皮肤细节" Style="{StaticResource TextSubtitle}" Margin="0,4,0,10"/>
+                    <Border Background="{DynamicResource InputBackground}" CornerRadius="9"
+                            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                            Padding="10,6" Margin="0,0,0,14" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE790;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                       Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="任意扩散模型 · 推荐 Z-Image Turbo" FontSize="10"
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 原图与面部区域 -->
+                    <TextBlock Text="原图与面部区域" Style="{StaticResource TextLabel}" Margin="2,0,0,8"
+                               TextWrapping="Wrap"/>
+                    <local:ImageUploadCard x:Name="InpaintUploadCard" Margin="0,0,0,8"
+                                           HasImage="{Binding HasInpaintImage}"
+                                           ImageSource="{Binding InpaintSourceImage}"
+                                           InfoText="{Binding InpaintImageInfo}"
+                                           PlaceholderIcon="&#xE8B9;"
+                                           PlaceholderTitle="选择一张需要修复面部的图片"
+                                           PlaceholderHint="支持 PNG / JPG / JPEG / WEBP"
+                                           PickHistory="PickInpaintFromHistory_Click"
+                                           PickDisk="PickInpaintImage_Click"
+                                           Delete="DeleteInpaintImage_Click"/>
+                    <TextBlock Text="{Binding InpaintMaskHint}"
+                               Style="{StaticResource TextCaption}" FontSize="10.5"
+                               Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,8" TextWrapping="Wrap"
+                               Visibility="{Binding HasInpaintImage, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+                    <!-- 遮罩操作：打开独立绘制窗口 / 清除遮罩 -->
+                    <Grid Margin="0,0,0,12"
+                          Visibility="{Binding HasInpaintImage, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Height="38" FontSize="12.5" Padding="14,0" Margin="0,0,8,0"
+                                Style="{StaticResource PrimaryRedButton}" Click="OpenMaskEditor_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                           VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock Text="涂抹面部区域" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="1" Content="清除涂抹" Height="38" FontSize="11.5" Padding="12,0"
+                                Style="{StaticResource SoftButton}" Click="ClearMask_Click"/>
+                    </Grid>
+
+                    <!-- 面部修复提示词：字数与放大编辑按钮收进输入框右下角 -->
+                    <TextBlock Text="提示词" Style="{StaticResource TextLabel}"
+                               ToolTip="可留空；留空时按原图上下文自然补全面部细节"/>
+                    <Grid Margin="0,0,0,12">
+                        <TextBox Text="{Binding RepairPrompt, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource InputTextBox}" AcceptsReturn="True" TextWrapping="Wrap"
+                                 MinHeight="96" MaxHeight="280" VerticalContentAlignment="Top" Padding="12,9,12,10" MaxLength="4000"
+                                 ToolTip="描述希望面部修复成什么样子，例如：五官清晰自然、皮肤细腻；留空时按原图上下文自然补全"/>
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,7,6"
+                                Background="{DynamicResource InputBackground}" CornerRadius="9" Padding="7,2,2,2">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding RepairPromptCount}" Style="{StaticResource TextCaption}"
+                                           FontSize="10.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <Button Content="&#xE8A7;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                        Width="24" Height="24" Style="{StaticResource IconButton}"
+                                        Command="{Binding OpenPromptEditorCommand}"
+                                        ToolTip="在大窗口中编辑修复提示词"
+                                        AutomationProperties.Name="放大编辑修复提示词"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- 面部修复参数 -->
+                    <TextBlock Text="重绘幅度" Style="{StaticResource TextLabel}"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="46"/>
+                        </Grid.ColumnDefinitions>
+                        <core:AnimatedSlider Grid.Column="0" Value="{Binding Denoise}" Minimum="0.05" Maximum="1"
+                                TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding Denoise, StringFormat=F2, UpdateSourceTrigger=LostFocus}"
+                                 Style="{StaticResource ValuePillTextBox}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <TextBlock Text="采样步数" Style="{StaticResource TextLabel}"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="46"/>
+                        </Grid.ColumnDefinitions>
+                        <core:AnimatedSlider Grid.Column="0" Value="{Binding Steps}" Minimum="1" Maximum="60"
+                                TickFrequency="1" IsSnapToTickEnabled="True"
+                                Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding Steps, StringFormat={}{0:0}, UpdateSourceTrigger=LostFocus}"
+                                 Style="{StaticResource ValuePillTextBox}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <TextBlock Text="CFG" Style="{StaticResource TextLabel}"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="46"/>
+                        </Grid.ColumnDefinitions>
+                        <core:AnimatedSlider Grid.Column="0" Value="{Binding Cfg}" Minimum="0" Maximum="15"
+                                TickFrequency="0.1" IsSnapToTickEnabled="True"
+                                Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding Cfg, StringFormat=F1, UpdateSourceTrigger=LostFocus}"
+                                 Style="{StaticResource ValuePillTextBox}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                    </Grid>
+                    <TextBlock Text="8 步 · CFG 1.0 · euler + simple"
+                               Style="{StaticResource TextCaption}" FontSize="10.5"
+                               Foreground="{DynamicResource TextTertiary}" Margin="2,-4,0,12" TextWrapping="Wrap"
+                               ToolTip="默认使用 Z-Image Turbo 蒸馏模型：8 步 · CFG 1.0 · euler + simple 效果最佳，调高步数或 CFG 不会提升画质；改用其他非蒸馏 UNet 时再自行调高。"/>
+
+                    <TextBlock Text="修复范围扩展" Style="{StaticResource TextLabel}" ToolTip="围绕涂抹区域向外多取一圈上下文，避免接缝"/>
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="46"/>
+                        </Grid.ColumnDefinitions>
+                        <core:AnimatedSlider Grid.Column="0" Value="{Binding Expand}" Minimum="1" Maximum="3"
+                                TickFrequency="0.1" IsSnapToTickEnabled="True"
+                                Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                        <TextBox Grid.Column="1" Text="{Binding Expand, StringFormat=F2, UpdateSourceTrigger=LostFocus}"
+                                 Style="{StaticResource ValuePillTextBox}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                    </Grid>
+
+                    <!-- 种子：与 Moss 共用同一套面板（历史随机数 + 种子模式） -->
+                    <local:SeedPanel/>
+
+                    <!-- 采样器 / 调度器 -->
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="采样器" Style="{StaticResource TextLabel}" FontSize="11"/>
+                            <ComboBox ItemsSource="{Binding SamplerOptions}" SelectedItem="{Binding Sampler}"
+                                      Style="{StaticResource SelectComboBox}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="调度器" Style="{StaticResource TextLabel}" FontSize="11"/>
+                            <ComboBox ItemsSource="{Binding SchedulerOptions}" SelectedItem="{Binding Scheduler}"
+                                      Style="{StaticResource SelectComboBox}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 分块 VAE：大尺寸输出时降低解码显存 -->
+                    <CheckBox IsChecked="{Binding TiledVae}"
+                              Style="{StaticResource SwitchCheckBox}" Margin="2,0,0,12"
+                              ToolTip="解码改用 VAEDecodeTiled 分块执行，降低大尺寸输出的显存峰值；不放大画面，输出尺寸不变">
+                        <TextBlock Text="分块 VAE（省显存）" TextWrapping="Wrap"/>
+                    </CheckBox>
+
+                    <!-- 绘图模型：任意扩散模型（统一可折叠卡片） -->
+                    <local:ModelSelectionPanel Title="模型选择"
+                                               Hint="任意扩散模型（默认推荐 Z-Image Turbo，可切换任意 UNet 模型）"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- 拖动调整参数面板与预览区的宽度比例 -->
+        <GridSplitter Grid.Column="1" Width="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns"
+                      ShowsPreview="False" Cursor="SizeWE" ToolTip="拖动调整左右面板比例">
+            <GridSplitter.Template>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Grip" Width="3" Height="46" CornerRadius="1.5"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Background="{DynamicResource Accent}" Opacity="0"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Grip" Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Grip" Property="Opacity" Value="0.9"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </GridSplitter.Template>
+        </GridSplitter>
+
+        <local:ResultPreviewPanel Grid.Column="2"/>
+    </Grid>
+</UserControl>

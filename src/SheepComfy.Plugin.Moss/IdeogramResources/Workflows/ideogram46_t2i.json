@@ -1,0 +1,136 @@
+{
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "ideogram_4.6_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen3vl_8b_int8_convrot.safetensors",
+      "device": "default",
+      "type": "ideogram4"
+    }
+  },
+  "3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "flux2-vae.safetensors"
+    }
+  },
+  "4": {
+    "class_type": "LoraLoader",
+    "inputs": {
+      "clip": ["2", 0],
+      "lora_name": "qwen3vl_8b_ideogram_4.6_magic_prompt_lora_bf16.safetensors",
+      "model": ["1", 0],
+      "strength_clip": 1,
+      "strength_model": 0
+    }
+  },
+  "5": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "一张带有细腻光影与丰富细节的电影感照片，主体突出，构图平衡"
+    }
+  },
+  "6": {
+    "class_type": "PrimitiveBoolean",
+    "inputs": {
+      "value": true
+    }
+  },
+  "7": {
+    "class_type": "Ideogram46MagicPrompt",
+    "inputs": {
+      "clip": ["4", 1],
+      "height": 1024,
+      "prompt": ["5", 0],
+      "width": 1024
+    }
+  },
+  "8": {
+    "class_type": "ComfySwitchNode",
+    "inputs": {
+      "on_false": ["5", 0],
+      "on_true": ["7", 0],
+      "switch": ["6", 0]
+    }
+  },
+  "52": {
+    "class_type": "PreviewAny",
+    "inputs": {
+      "source": ["8", 0]
+    }
+  },
+  "9": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["2", 0],
+      "text": ["52", 0]
+    }
+  },
+  "10": {
+    "class_type": "KSamplerSelect",
+    "inputs": {
+      "sampler_name": "euler"
+    }
+  },
+  "11": {
+    "class_type": "RandomNoise",
+    "inputs": {
+      "noise_seed": 42
+    }
+  },
+  "12": {
+    "class_type": "BasicGuider",
+    "inputs": {
+      "conditioning": ["9", 0],
+      "model": ["1", 0]
+    }
+  },
+  "13": {
+    "class_type": "SamplerCustomAdvanced",
+    "inputs": {
+      "guider": ["12", 0],
+      "latent_image": ["17", 0],
+      "noise": ["11", 0],
+      "sampler": ["10", 0],
+      "sigmas": ["15", 0]
+    }
+  },
+  "14": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["13", 0],
+      "vae": ["3", 0]
+    }
+  },
+  "15": {
+    "class_type": "Ideogram4Scheduler",
+    "inputs": {
+      "height": 1024,
+      "mu": 1.25,
+      "std": 2.25,
+      "steps": 12,
+      "width": 1024
+    }
+  },
+  "17": {
+    "class_type": "EmptyFlux2LatentImage",
+    "inputs": {
+      "batch_size": 1,
+      "height": 1024,
+      "width": 1024
+    }
+  },
+  "18": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "filename_prefix": "ideogram46_t2i",
+      "images": ["14", 0]
+    }
+  }
+}

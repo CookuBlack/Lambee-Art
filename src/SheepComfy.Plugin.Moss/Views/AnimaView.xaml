@@ -1,0 +1,403 @@
+<UserControl x:Class="SheepComfy.Plugin.Moss.AnimaView"
+             x:Name="AnimaRoot"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:SheepComfy.Core.Wpf;assembly=SheepComfy.Core"
+             xmlns:local="clr-namespace:SheepComfy.Plugin.Moss">
+
+    <UserControl.Resources>
+        <!-- 中控模式切换：分段导航选项，选中态背景由下方滑动指示块承担，内容轻微回弹 -->
+        <Style x:Key="ModeTabRadio" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" CornerRadius="12" Background="Transparent" Padding="8,7"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="BdScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="Transparent"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="BdScale"
+                                                             Storyboard.TargetProperty="ScaleX"
+                                                             From="0.96" To="1" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="BdScale"
+                                                             Storyboard.TargetProperty="ScaleY"
+                                                             From="0.96" To="1" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="330" MinWidth="290" MaxWidth="560"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*" MinWidth="380"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 顶部：工作模式导航（文生图 / 图生图，选中块平滑滑动） -->
+        <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Margin="0,0,0,10"
+                Background="{DynamicResource InputBackground}" CornerRadius="16"
+                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                Padding="4" SizeChanged="ModeNav_SizeChanged">
+            <Grid x:Name="ModeGrid">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border x:Name="ModeIndicator" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                        CornerRadius="12" Background="{DynamicResource BrandRedGradient}"
+                        IsHitTestVisible="False">
+                    <Border.RenderTransform>
+                        <TranslateTransform x:Name="ModeIndicatorSlide"/>
+                    </Border.RenderTransform>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="12" ShadowDepth="3" Direction="270"
+                                          Opacity="0.26" Color="#E14B45"/>
+                    </Border.Effect>
+                </Border>
+                <RadioButton x:Name="ModeT2IRadio" Grid.Column="0" GroupName="AnimaMode" Style="{StaticResource ModeTabRadio}"
+                             IsChecked="{Binding IsT2IMode, Mode=TwoWay}" Checked="ModeRadio_Checked">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <StackPanel>
+                            <TextBlock Text="文生图" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock Text="动漫插画 · 8 步" FontSize="9" Opacity="0.72" Margin="0,1,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="ModeI2IRadio" Grid.Column="1" GroupName="AnimaMode" Style="{StaticResource ModeTabRadio}"
+                             IsChecked="{Binding IsI2IMode, Mode=TwoWay}" Checked="ModeRadio_Checked">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE8B9;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                   VerticalAlignment="Center" Margin="0,0,6,0"/>
+                        <StackPanel>
+                            <TextBlock Text="图生图" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock Text="参考图重绘" FontSize="9" Opacity="0.72" Margin="0,1,0,0"/>
+                        </StackPanel>
+                    </StackPanel>
+                </RadioButton>
+            </Grid>
+        </Border>
+
+        <!-- 左侧参数面板 -->
+        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource Card}" Padding="18,18,14,18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          core:AutoHideScrollBar.Enable="True">
+                <StackPanel>
+                    <TextBlock Text="Anima Turbo v1.2" Style="{StaticResource TextTitle}" Margin="0,0,0,12"/>
+
+                    <!-- ===== 文生图 ===== -->
+                    <StackPanel Visibility="{Binding IsT2IMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="提示词" Style="{StaticResource TextLabel}"/>
+                        <Grid Margin="0,0,0,12">
+                            <TextBox Text="{Binding T2iPrompt, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource InputTextBox}" AcceptsReturn="True" TextWrapping="Wrap"
+                                     MinHeight="110" MaxHeight="280" VerticalContentAlignment="Top" Padding="12,9,12,10" MaxLength="4000"/>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,7,6"
+                                    Background="{DynamicResource InputBackground}" CornerRadius="9" Padding="7,2,2,2"
+                                    MouseLeftButtonDown="PromptOverlay_MouseLeftButtonDown">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding T2iPromptCount}" Style="{StaticResource TextCaption}"
+                                               FontSize="10.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <Button Content="&#xE8A7;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                            Width="24" Height="24" Style="{StaticResource IconButton}"
+                                            Command="{Binding OpenPromptEditorCommand}"
+                                            ToolTip="在大窗口中编辑提示词"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- 输出尺寸（按比例+分辨率，或指定宽高） -->
+                        <local:ImageSizePanel DataContext="{Binding Size}"/>
+
+                        <!-- 二次采样（高清修复，仅文生图） -->
+                        <local:HiresFixPanel/>
+                    </StackPanel>
+
+                    <!-- ===== 图生图 ===== -->
+                    <StackPanel Visibility="{Binding IsI2IMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="参考图" Style="{StaticResource TextLabel}" Margin="2,0,0,8"/>
+                        <local:ImageUploadCard Margin="0,0,0,10"
+                                               HasImage="{Binding HasSourceImage}"
+                                               ImageSource="{Binding SourceImage}"
+                                               InfoText="{Binding SourceInfo}"
+                                               PlaceholderIcon="&#xE8B9;"
+                                               PlaceholderTitle="选择一张参考图开始图生图"
+                                               PlaceholderHint="支持 PNG / JPG / JPEG / WEBP"
+                                               PickHistory="PickSourceHistory_Click"
+                                               PickDisk="PickSourceDisk_Click"
+                                               Delete="DeleteSourceImage_Click"/>
+
+                        <!-- 输入缩放条：统一放在输入图像正下方 -->
+                        <local:InputScalePanel DataContext="{Binding Size}"/>
+
+                        <TextBlock Text="提示词" Style="{StaticResource TextLabel}"/>
+                        <Grid Margin="0,0,0,12">
+                            <TextBox Text="{Binding I2IPrompt, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource InputTextBox}" AcceptsReturn="True" TextWrapping="Wrap"
+                                     MinHeight="110" MaxHeight="280" VerticalContentAlignment="Top" Padding="12,9,12,10" MaxLength="4000"/>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,7,6"
+                                    Background="{DynamicResource InputBackground}" CornerRadius="9" Padding="7,2,2,2"
+                                    MouseLeftButtonDown="PromptOverlay_MouseLeftButtonDown">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding I2IPromptCount}" Style="{StaticResource TextCaption}"
+                                               FontSize="10.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <Button Content="&#xE8A7;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                            Width="24" Height="24" Style="{StaticResource IconButton}"
+                                            Command="{Binding OpenPromptEditorCommand}"
+                                            ToolTip="在大窗口中编辑提示词"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- 输出尺寸（按比例+分辨率，或指定宽高） -->
+                        <local:ImageSizePanel DataContext="{Binding Size}"/>
+
+                        <TextBlock Text="重绘幅度（Denoise）" Style="{StaticResource TextLabel}"
+                                   ToolTip="越低越接近参考图，越高越自由；Anima Turbo 推荐 0.5–0.75"/>
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="46"/>
+                            </Grid.ColumnDefinitions>
+                            <core:AnimatedSlider Grid.Column="0" Value="{Binding I2IDenoise}" Minimum="0.05" Maximum="1"
+                                    TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                    Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                            <TextBox Grid.Column="1" Text="{Binding I2IDenoise, StringFormat=F2, UpdateSourceTrigger=LostFocus}"
+                                     Style="{StaticResource ValuePillTextBox}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- 分块 VAE（所有模式通用）：大尺寸输出时降低编 / 解码显存 -->
+                    <CheckBox IsChecked="{Binding TiledUpscale}"
+                              Style="{StaticResource SwitchCheckBox}" Margin="2,0,0,6"
+                              ToolTip="编 / 解码改用 VAEEncodeTiled / VAEDecodeTiled 分块执行，降低大尺寸输出的显存峰值；不放大画面，输出尺寸仍为上方所选尺寸">
+                        <TextBlock Text="分块 VAE（省显存）" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <TextBlock Text="{Binding OutputSizeText}" Style="{StaticResource TextCaption}" FontSize="10.5"
+                               Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,12" TextWrapping="Wrap"/>
+
+                    <!-- 负面提示词 -->
+                    <TextBlock Text="负面提示词" Style="{StaticResource TextLabel}"
+                               ToolTip="官方推荐写法；CFG 1 时负面提示词不参与引导"/>
+                    <Grid Margin="0,0,0,4">
+                        <TextBox Text="{Binding NegativePrompt, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource InputTextBox}" AcceptsReturn="True" TextWrapping="Wrap"
+                                 MinHeight="88" MaxHeight="260" VerticalContentAlignment="Top" Padding="12,9,12,10" MaxLength="4000"/>
+                        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,7,6"
+                                Background="{DynamicResource InputBackground}" CornerRadius="9" Padding="7,2,2,2"
+                                MouseLeftButtonDown="PromptOverlay_MouseLeftButtonDown">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding NegativePromptCount}" Style="{StaticResource TextCaption}"
+                                           FontSize="10.5" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                <Button Content="&#xE8A7;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                        Width="24" Height="24" Style="{StaticResource IconButton}"
+                                        Command="{Binding OpenNegativePromptEditorCommand}"
+                                        ToolTip="在大窗口中编辑负面提示词"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                    <TextBlock Text="8 步 · CFG 1.0 · euler + simple"
+                               Style="{StaticResource TextCaption}" FontSize="10.5"
+                               Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,12" TextWrapping="Wrap"
+                               ToolTip="官方推荐 8 步 · CFG 1.0 · euler + simple；CFG 1 时负面提示词不参与引导，可留空。适用动漫 / 插画。"/>
+
+                    <!-- 种子：与其它工作流共用同一套面板（历史随机数 + 种子模式） -->
+                    <local:SeedPanel/>
+
+                    <!-- 3D 视角：环绕摄像机角度控制（镜头标签 + 固定种子） -->
+                    <Border Margin="0,0,0,12" CornerRadius="12"
+                            Background="{DynamicResource InputBackground}"
+                            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                            Padding="12,10,12,12" DataContext="{Binding Camera}">
+                        <StackPanel>
+                            <Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="&#xE7F8;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                               Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                                    <TextBlock Text="3D 视角" FontSize="12.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimary}" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                                <CheckBox HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          IsChecked="{Binding IsEnabled}" Style="{StaticResource SwitchCheckBox}"
+                                          AutomationProperties.Name="3D 视角开关"
+                                          ToolTip="开启后生成时追加视角标签，并自动固定种子以保持构图一致"/>
+                            </Grid>
+                            <StackPanel Visibility="{Binding IsEnabled, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Border HorizontalAlignment="Left" Margin="0,10,0,6" CornerRadius="7"
+                                        Background="{DynamicResource PreviewStage}" Padding="8,4">
+                                    <TextBlock Text="{Binding SummaryText}" FontSize="10" Foreground="{DynamicResource TextSecondary}"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </Border>
+                                <Border Height="212" Margin="0,0,0,6" CornerRadius="11"
+                                        Background="{DynamicResource PreviewStage}" ClipToBounds="True"
+                                        core:RoundedClip.CornerRadius="11">
+                                    <local:CameraAnglePad Azimuth="{Binding Azimuth}" Elevation="{Binding Elevation}"
+                                                          Zoom="{Binding Zoom}" SubjectYaw="{Binding SubjectYaw}"/>
+                                </Border>
+                                <TextBlock Text="左键拖人体转身 · 拖相机或空白处环绕机位 · 右键拖动任意处环绕 · 滚轮调远近"
+                                           FontSize="9.5" Foreground="{DynamicResource TextTertiary}"
+                                           Margin="2,0,0,8" TextWrapping="Wrap">
+                                    <TextBlock.ToolTip>
+                                        <TextBlock Text="按住 Shift 拖动可精细微调；方向键微调机位；按 R / Home 或点“复位”恢复全部参数；拖动中按 Esc 取消本次调整"/>
+                                    </TextBlock.ToolTip>
+                                </TextBlock>
+
+                                <WrapPanel Margin="0,0,0,6">
+                                    <Button Content="正面" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="Front" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="背面" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="Back" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="右后" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="BackRight" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="左后" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="BackLeft" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="左侧" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="Left" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="右侧" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="Right" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="俯视" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="Top" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="仰视" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="Low" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="特写" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="Close" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="远景" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="Wide" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                    <Button Content="复位" Command="{Binding DataContext.CameraPresetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="Reset" Style="{StaticResource SoftButton}" Height="25" Padding="9,0" FontSize="10" Margin="0,0,5,5"/>
+                                </WrapPanel>
+
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="56"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="机位水平" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                    <core:AnimatedSlider Grid.Column="1" Minimum="0" Maximum="360" SmallChange="15" LargeChange="45"
+                                                         Value="{Binding Azimuth, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding AzimuthText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="56"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="人体朝向" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                    <core:AnimatedSlider Grid.Column="1" Minimum="0" Maximum="360" SmallChange="15" LargeChange="45"
+                                                         Value="{Binding SubjectYaw, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding SubjectYawText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="56"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="机位俯仰" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                    <core:AnimatedSlider Grid.Column="1" Minimum="-90" Maximum="90" SmallChange="5" LargeChange="15"
+                                                         Value="{Binding Elevation, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding ElevationText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="56"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="镜头远近" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                    <core:AnimatedSlider Grid.Column="1" Minimum="0" Maximum="10" TickFrequency="0.5" SmallChange="0.5" LargeChange="1.5"
+                                                         Value="{Binding Zoom, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding ZoomText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="56"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="44"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="倾斜" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                    <core:AnimatedSlider Grid.Column="1" Minimum="-25" Maximum="25" SmallChange="5" LargeChange="15"
+                                                         Value="{Binding Roll, UpdateSourceTrigger=PropertyChanged}"
+                                                         Style="{StaticResource FlatSlider}" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding RollText}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+
+                                <Border CornerRadius="8" Background="{DynamicResource AppBackground}" Padding="9,7">
+                                    <StackPanel>
+                                        <TextBlock Text="追加到提示词的视角标签" FontSize="9.5" Foreground="{DynamicResource TextTertiary}"/>
+                                        <TextBlock Text="{Binding TagPreview}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}"
+                                                   TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Text="{Binding SeedLockText}" FontSize="10" Foreground="{DynamicResource Success}"
+                                           TextWrapping="Wrap" Margin="2,8,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- LoRA：复用统一面板，可叠加任意多个并分别调节强度 -->
+                    <local:StyleLoraPanel Margin="0,2,0,12"/>
+
+                    <!-- 模型（统一可折叠卡片） -->
+                    <local:ModelSelectionPanel Title="模型选择" Hint="{Binding ModelHint}"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- 拖动调整参数面板与预览区的宽度比例 -->
+        <GridSplitter Grid.Row="1" Grid.Column="1" Width="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns"
+                      ShowsPreview="False" Cursor="SizeWE" ToolTip="拖动调整左右面板比例">
+            <GridSplitter.Template>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Grip" Width="3" Height="46" CornerRadius="1.5"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Background="{DynamicResource Accent}" Opacity="0"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Grip" Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Grip" Property="Opacity" Value="0.9"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </GridSplitter.Template>
+        </GridSplitter>
+
+        <local:ResultPreviewPanel Grid.Row="1" Grid.Column="2"/>
+    </Grid>
+</UserControl>

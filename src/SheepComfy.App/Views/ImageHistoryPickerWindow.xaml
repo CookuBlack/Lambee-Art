@@ -1,0 +1,157 @@
+<Window x:Class="SheepComfy.App.Views.ImageHistoryPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:core="clr-namespace:SheepComfy.Core.Wpf;assembly=SheepComfy.Core"
+        Title="从生成历史选择图片"
+        Width="900" Height="640" MinWidth="720" MinHeight="520"
+        WindowStyle="None"
+        Background="{DynamicResource AppBackground}"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                            GlassFrameThickness="0" CornerRadius="0"
+                            UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Border x:Name="RootBorder" Background="{DynamicResource AppBackground}" CornerRadius="12">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题栏 -->
+            <Grid Grid.Row="0" Background="{DynamicResource TitleBarBackground}"
+                  MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <StackPanel Orientation="Horizontal" Margin="18,0" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE81C;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                    <TextBlock Text="从生成历史选择图片" Margin="10,0,0,0" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="CountText" Margin="12,0,0,0" FontSize="11.5"
+                               Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button Content="&#xE8BB;" Width="38" Height="32" HorizontalAlignment="Right" Margin="0,0,12,0"
+                        FontFamily="Segoe MDL2 Assets" FontSize="10" Style="{StaticResource WindowButtonStyle}"
+                        Click="Cancel_Click" ToolTip="关闭"/>
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="16,12,16,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- 说明 -->
+                <TextBlock Grid.Row="0" Text="选择一张本次会话的历史作品，填入图像对比对应的一侧"
+                           Style="{StaticResource TextSubtitle}" Margin="2,0,0,10"/>
+
+                <!-- 历史图片网格 -->
+                <Border Grid.Row="1" CornerRadius="14"
+                        Background="{DynamicResource CardBackground}"
+                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                        Padding="12,12,4,4" ClipToBounds="True">
+                    <Grid>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                      core:AutoHideScrollBar.Enable="True">
+                            <ItemsControl x:Name="ItemsList">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Width="160" Height="168" Margin="0,0,10,10" Padding="0" Cursor="Hand"
+                                                Click="Item_Click" MouseDoubleClick="Item_DoubleClick"
+                                                ToolTip="{Binding FullPrompt}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="Bd" CornerRadius="12"
+                                                            Background="{DynamicResource InputBackground}"
+                                                            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1.5"
+                                                            Padding="4">
+                                                        <ContentPresenter/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                        </Trigger>
+                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter TargetName="Bd" Property="BorderBrush" Value="#E85A44"/>
+                                                            <Setter TargetName="Bd" Property="BorderThickness" Value="2.5"/>
+                                                        </DataTrigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <Grid>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="118"/>
+                                                    <RowDefinition Height="*"/>
+                                                </Grid.RowDefinitions>
+                                                <Border Grid.Row="0" CornerRadius="9" ClipToBounds="True"
+                                                        core:RoundedClip.CornerRadius="9"
+                                                        Background="{DynamicResource PanelBackgroundAlt}">
+                                                    <Grid>
+                                                        <TextBlock Text="&#xE8B9;" FontFamily="Segoe MDL2 Assets" FontSize="26"
+                                                                   Foreground="{DynamicResource TextTertiary}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"
+                                                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                        <Border VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                                                                Margin="0,0,5,5" Padding="5,2" CornerRadius="6"
+                                                                Background="{DynamicResource OverlayBrush}" Opacity="0.88">
+                                                            <TextBlock Text="{Binding TimeText}" FontSize="9.5" Foreground="#FFFFFF"/>
+                                                        </Border>
+                                                    </Grid>
+                                                </Border>
+                                                <TextBlock Grid.Row="1" Text="{Binding PromptText}" FontSize="10.5"
+                                                           Foreground="{DynamicResource TextSecondary}"
+                                                           TextTrimming="CharacterEllipsis" Margin="5,7,5,2"
+                                                           VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <StackPanel x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    Visibility="Collapsed">
+                            <Border Width="84" Height="84" CornerRadius="22" HorizontalAlignment="Center">
+                                <Image Source="{StaticResource SheepLogo}" Stretch="Uniform" Opacity="0.95"/>
+                            </Border>
+                            <TextBlock Text="还没有可用的生成历史" FontSize="12"
+                                       Foreground="{DynamicResource TextSecondary}" Margin="0,12,0,4"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="生成一张作品后，就能在这里直接选用"
+                                       FontSize="10.5" Foreground="{DynamicResource TextTertiary}"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 底部操作 -->
+            <Border Grid.Row="2" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0"
+                    Background="{DynamicResource CardBackground}" Padding="16,11" Margin="0,12,0,0">
+                <Grid>
+                    <TextBlock x:Name="SelectedInfoText" Text="尚未选择图片" FontSize="11"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Margin="0,0,200,0"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="取消" Height="36" MinWidth="88" FontSize="12" Padding="14,0"
+                                Style="{StaticResource SoftButton}" Click="Cancel_Click" Margin="0,0,8,0"/>
+                        <Button x:Name="ConfirmButton" Content="使用此图" Height="36" MinWidth="108" FontSize="12"
+                                Padding="18,0" Style="{StaticResource PrimaryRedButton}"
+                                IsEnabled="False" Click="Confirm_Click"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

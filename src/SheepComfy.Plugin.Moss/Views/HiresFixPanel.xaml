@@ -1,0 +1,61 @@
+<UserControl x:Class="SheepComfy.Plugin.Moss.HiresFixPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:SheepComfy.Core.Wpf;assembly=SheepComfy.Core">
+    <!-- 共用「二次采样（高清修复）」参数卡片，DataContext 为 MossViewModel 或 AnimaViewModel 的文生图；MOSS 各模式与 Anima 文生图共用同一组参数 -->
+    <Border Background="{DynamicResource InputBackground}" CornerRadius="12"
+            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+            Padding="12,10,12,12" Margin="0,0,0,12">
+        <StackPanel>
+            <CheckBox Content="二次采样（高清修复）"
+                      IsChecked="{Binding EnableHiresFix}"
+                      Style="{StaticResource SwitchCheckBox}"
+                      ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="30000"
+                      ToolTip="先生成基础图像，再放大并做第二遍重绘以补充细节；开启后生成时间会变长"/>
+            <StackPanel Margin="0,11,0,0"
+                        Visibility="{Binding EnableHiresFix, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Grid Margin="0,0,0,9">
+                    <TextBlock Text="放大倍率" Style="{StaticResource TextLabel}" Margin="2,0,0,0"
+                               VerticalAlignment="Center"/>
+                    <TextBox Width="46" HorizontalAlignment="Right"
+                             Text="{Binding HiresScale, StringFormat=F2, UpdateSourceTrigger=LostFocus}"
+                             Style="{StaticResource ValuePillTextBox}" VerticalAlignment="Center"/>
+                </Grid>
+                <core:AnimatedSlider Value="{Binding HiresScale}" Minimum="1" Maximum="2"
+                                     TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                     Style="{StaticResource FlatSlider}" VerticalAlignment="Center"
+                                     Margin="0,0,0,9"/>
+
+                <Grid Margin="0,0,0,9">
+                    <TextBlock Text="重绘幅度" Style="{StaticResource TextLabel}" Margin="2,0,0,0"
+                               VerticalAlignment="Center"/>
+                    <TextBox Width="46" HorizontalAlignment="Right"
+                             Text="{Binding HiresDenoise, StringFormat=F2, UpdateSourceTrigger=LostFocus}"
+                             Style="{StaticResource ValuePillTextBox}" VerticalAlignment="Center"/>
+                </Grid>
+                <core:AnimatedSlider Value="{Binding HiresDenoise}" Minimum="0.1" Maximum="0.85"
+                                     TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                     Style="{StaticResource FlatSlider}" VerticalAlignment="Center"
+                                     Margin="0,0,0,9"/>
+
+                <Grid Margin="0,0,0,9">
+                    <TextBlock Text="二采步数" Style="{StaticResource TextLabel}" Margin="2,0,0,0"
+                               VerticalAlignment="Center"/>
+                    <TextBox Width="46" HorizontalAlignment="Right"
+                             Text="{Binding HiresSteps, StringFormat={}{0:0}, UpdateSourceTrigger=LostFocus}"
+                             Style="{StaticResource ValuePillTextBox}" VerticalAlignment="Center"/>
+                </Grid>
+                <core:AnimatedSlider Value="{Binding HiresSteps}" Minimum="1" Maximum="40"
+                                     TickFrequency="1" IsSnapToTickEnabled="True"
+                                     Style="{StaticResource FlatSlider}" VerticalAlignment="Center"
+                                     Margin="0,0,0,10"/>
+
+                <Border Background="{DynamicResource AccentSoft}" CornerRadius="8"
+                        Padding="9,5" HorizontalAlignment="Left">
+                    <TextBlock Text="{Binding HiresTargetText}" FontSize="10.5"
+                               Foreground="{DynamicResource TextSecondary}"/>
+                </Border>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

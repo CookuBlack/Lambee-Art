@@ -1,0 +1,542 @@
+<UserControl x:Class="SheepComfy.Plugin.Moss.ResultPreviewPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:SheepComfy.Core.Wpf;assembly=SheepComfy.Core"
+             xmlns:local="clr-namespace:SheepComfy.Plugin.Moss">
+
+    <UserControl.Resources>
+        <!-- 保存目录菜单：圆角卡片 + 柔和投影 + 珊瑚选中勾，跟随浅/深主题 -->
+        <Style x:Key="SaveFolderMenuStyle" TargetType="ContextMenu">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="HasDropShadow" Value="False"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContextMenu">
+                        <Border Background="{DynamicResource CardBackground}"
+                                BorderBrush="{DynamicResource BorderSoft}"
+                                BorderThickness="1" CornerRadius="12" Padding="6"
+                                Margin="9" MinWidth="232" SnapsToDevicePixels="True">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="22" ShadowDepth="6" Direction="270"
+                                                  Opacity="0.32" Color="#000000"/>
+                            </Border.Effect>
+                            <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SaveFolderMenuItemStyle" TargetType="MenuItem">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Height" Value="34"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Row" Background="Transparent" CornerRadius="8"
+                                Padding="8,0" Margin="0,1" SnapsToDevicePixels="True">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="22"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="CheckGlyph" Text="&#xE73E;" FontFamily="Segoe MDL2 Assets"
+                                           FontSize="11" Foreground="{DynamicResource BrandRed}"
+                                           VerticalAlignment="Center" Visibility="Collapsed"/>
+                                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"
+                                                  RecognizesAccessKey="True"
+                                                  TextElement.Foreground="{TemplateBinding Foreground}"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Row" Property="Background" Value="#14E8695E"/>
+                            </Trigger>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Cursor" Value="Arrow"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextTertiary}"/>
+                                <Setter TargetName="Row" Property="Opacity" Value="0.9"/>
+                                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SaveFolderMenuHeaderStyle" TargetType="MenuItem" BasedOn="{StaticResource SaveFolderMenuItemStyle}">
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="IsEnabled" Value="False"/>
+        </Style>
+
+        <Style x:Key="SaveFolderMenuSeparatorStyle" TargetType="Separator">
+            <Setter Property="OverridesDefaultStyle" Value="True"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Separator">
+                        <Border Height="1" Margin="8,5" Background="{DynamicResource BorderSoft}"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource Card}" Padding="20">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 图像前缀 + 状态 + 工具条（去掉旧的结果预览标题与占位说明文字） -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="图像前缀" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"
+                               VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="ImagePrefixBox" Width="112" Height="30" FontSize="12" Padding="10,0"
+                             VerticalContentAlignment="Center"
+                             Style="{StaticResource InputTextBox}"
+                             TextChanged="ImagePrefixBox_TextChanged"
+                             ToolTip="生成图像保存到图库时的文件名前缀；留空则使用 LambeeArt"
+                             AutomationProperties.Name="图像前缀"/>
+                    <Button x:Name="SaveFolderButton" Height="30" Margin="8,0,0,0" Padding="8,0"
+                            Style="{StaticResource SoftButton}" Click="SaveFolderButton_Click"
+                            MouseRightButtonUp="SaveFolderButton_RightClick"
+                            ToolTip="保存目录：默认保存到软件内置图库目录，点击可选择其他目录或复用图库里已配置的文件夹"
+                            AutomationProperties.Name="选择保存目录">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="12"
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="SaveFolderNameText" Text="保存目录 · 内置图库" FontSize="11.5"
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"
+                                       MaxWidth="132" TextTrimming="CharacterEllipsis" Margin="5,0,0,0"/>
+                            <TextBlock Text="&#xE972;" FontFamily="Segoe MDL2 Assets" FontSize="9"
+                                       Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+                                       Margin="4,0,0,0"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="10"
+                        Background="{DynamicResource InputBackground}"
+                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                        Padding="10,5" Margin="12,0,0,0" MaxWidth="180">
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="11"
+                               Foreground="{DynamicResource TextSecondary}"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip="{Binding StatusMessage}"/>
+                </Border>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <Button Height="30" FontSize="11" Padding="10,0" Margin="0,0,6,0"
+                            ToolTip="移动鼠标即可滑动对比，再次点击退出；进入后可用 ←/→ 微调分割线"
+                            Visibility="{Binding CanCompare, Converter={StaticResource BoolToVisibilityConverter}}"
+                            Command="{Binding CompareCommand}"
+                            AutomationProperties.Name="对比">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SoftButton}">
+                                <Setter Property="Content" Value="对比"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCompareMode}" Value="True">
+                                        <Setter Property="Content" Value="退出对比"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                    <Button Height="30" FontSize="11" Padding="10,0" Margin="0,0,6,0"
+                            Style="{StaticResource SoftButton}"
+                            Content="复原" Click="ResetViewButton_Click"
+                            Visibility="{Binding IsResultVisible, Converter={StaticResource BoolToVisibilityConverter}}"
+                            ToolTip="将缩放和平移后的图片恢复到原始大小"
+                            AutomationProperties.Name="复原"/>
+                    <Button Height="30" FontSize="11" Padding="10,0" Margin="0,0,6,0"
+                            Style="{StaticResource SoftButton}"
+                            Content="全屏对比" Click="OpenCompareWindow_Click"
+                            Visibility="{Binding IsCompareMode, Converter={StaticResource BoolToVisibilityConverter}}"
+                            ToolTip="在独立窗口中放大对比两张图"
+                            AutomationProperties.Name="全屏对比"/>
+                    <Button Content="终止" Height="30" FontSize="11" Padding="10,0"
+                            Command="{Binding CancelGenerateCommand}"
+                            Visibility="{Binding IsGenerating, Converter={StaticResource BoolToVisibilityConverter}}"
+                            ToolTip="终止当前生成任务" AutomationProperties.Name="终止生成">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource SoftButton}">
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                                <Setter Property="Background" Value="#C43838"/>
+                                <Setter Property="BorderBrush" Value="#C43838"/>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- 画框舞台：滚轮缩放 / 拖动平移 / 双击看大图；对比模式下叠加两图并由鼠标移动实时驱动分割线 -->
+            <Border Grid.Row="1" CornerRadius="14" Background="{DynamicResource PreviewStage}"
+                    Margin="0,14,0,0" ClipToBounds="True" core:RoundedClip.CornerRadius="14">
+                <Grid>
+                    <Grid x:Name="Stage" Background="Transparent" Focusable="True"
+                          FocusVisualStyle="{x:Null}"
+                          MouseWheel="Stage_MouseWheel"
+                          MouseLeftButtonDown="Stage_MouseDown"
+                          MouseMove="Stage_MouseMove"
+                          MouseLeftButtonUp="Stage_MouseUp"
+                          LostMouseCapture="Stage_LostMouseCapture"
+                          Cursor="Hand"
+                          ToolTip="滚轮缩放 · 拖动平移 · 双击查看大图">
+                        <Grid x:Name="StageContent" RenderTransformOrigin="0.5,0.5"
+                              HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Grid.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="StageScale" ScaleX="1" ScaleY="1"/>
+                                    <TranslateTransform x:Name="StageTranslate"/>
+                                </TransformGroup>
+                            </Grid.RenderTransform>
+
+                            <!-- 主图：单独查看对比首图时显示首图，否则显示结果图；对比时固定显示结果图 -->
+                            <Image x:Name="ResultImageView" Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Visibility="{Binding IsResultVisible, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+                            <!-- 对比首图（上层；对比时按分割线裁剪，仅左侧可见）；Uniform 保证比例不同时不畸变 -->
+                            <Image x:Name="FirstPassImageView" Source="{Binding FirstPassImage}" Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   Visibility="{Binding IsCompareMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Image.Clip>
+                                    <RectangleGeometry x:Name="CompareClip"/>
+                                </Image.Clip>
+                            </Image>
+
+                            <!-- 采样过程的实时预览 -->
+                            <Image Source="{Binding LivePreviewImage}" Stretch="Uniform"
+                                   RenderOptions.BitmapScalingMode="LowQuality"
+                                   Visibility="{Binding HasLivePreview, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+                            <!-- 分割线：与图片同处内容层，随缩放平移并严格对齐；只保留细线，不叠加中央圆球手柄 -->
+                            <Canvas x:Name="CompareOverlay" IsHitTestVisible="False"
+                                    Visibility="{Binding IsCompareMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Rectangle x:Name="CompareDivider" Width="2" Fill="#FFFFFF" Opacity="0.92">
+                                    <Rectangle.Effect>
+                                        <DropShadowEffect Color="#000000" BlurRadius="8" ShadowDepth="0" Opacity="0.5"/>
+                                    </Rectangle.Effect>
+                                </Rectangle>
+                            </Canvas>
+                        </Grid>
+
+                        <!-- 对比模式标签：明确左右两侧分别是谁，并附带像素尺寸 -->
+                        <Grid IsHitTestVisible="False"
+                              Visibility="{Binding IsCompareMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14"
+                                    Padding="10,6" CornerRadius="9" Background="{DynamicResource OverlayBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding FirstPassLabel, FallbackValue=对比原图}"
+                                               FontSize="10.5" Foreground="#FFFFFF" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CompareLeftSize" FontSize="10" Foreground="#D9FFFFFF"
+                                               Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="14"
+                                    Padding="10,6" CornerRadius="9" Background="{DynamicResource OverlayBrush}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding SecondPassLabel, FallbackValue=结果}"
+                                               FontSize="10.5" Foreground="#FFFFFF" FontWeight="SemiBold"
+                                               HorizontalAlignment="Right"/>
+                                    <TextBlock x:Name="CompareRightSize" FontSize="10" Foreground="#D9FFFFFF"
+                                               Margin="0,2,0,0" HorizontalAlignment="Right"/>
+                                </StackPanel>
+                            </Border>
+                            <Border x:Name="CompareRatioHint" HorizontalAlignment="Center" VerticalAlignment="Top"
+                                    Padding="9,5" CornerRadius="8" Background="{DynamicResource OverlayBrush}"
+                                    Visibility="Collapsed">
+                                <TextBlock Text="画幅比例不同 · 已等比完整显示" FontSize="10" Foreground="#FFFFFF"/>
+                            </Border>
+                        </Grid>
+
+                        <!-- 空状态 -->
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                    IsHitTestVisible="False"
+                                    Visibility="{Binding IsStageEmpty, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Border Width="104" Height="104" CornerRadius="26" HorizontalAlignment="Center">
+                                <Image Source="{StaticResource SheepLogo}" Stretch="Uniform" Opacity="0.95"/>
+                            </Border>
+                            <TextBlock Text="{Binding EmptyStateTitle, FallbackValue=小羊正在等待你的灵感}"
+                                       Style="{StaticResource TextSubtitle}"
+                                       Margin="0,14,0,0" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding EmptyStateHint, FallbackValue=输入提示词，点击生成}"
+                                       FontSize="10.5" Foreground="{DynamicResource TextTertiary}"
+                                       Margin="0,4,0,0" HorizontalAlignment="Center"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 生成进度：步数文字 + 进度条（生成中显示） -->
+                    <Border VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+                            Margin="14" Padding="13,9,13,11" CornerRadius="12"
+                            Background="{DynamicResource OverlayBrush}"
+                            Visibility="{Binding IsGenerating, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="{Binding ProgressTitle, FallbackValue=正在生成}"
+                                           FontSize="11" Foreground="#FFFFFF" Opacity="0.85"/>
+                                <TextBlock Text="{Binding StepText}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="#FFFFFF" HorizontalAlignment="Right"/>
+                            </Grid>
+                            <ProgressBar Value="{Binding DisplayProgress, Mode=OneWay}" Maximum="100" Height="5"
+                                         Background="#33FFFFFF" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 结果图像素尺寸 -->
+                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="14"
+                            Padding="9,5" CornerRadius="9" Background="{DynamicResource OverlayBrush}"
+                            IsHitTestVisible="False"
+                            Visibility="{Binding IsResultVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="{Binding ResultImageSizeText}" FontSize="10.5"
+                                   Foreground="#FFFFFF" FontWeight="SemiBold"/>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- 最近作品缩略图 -->
+            <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Disabled" Margin="0,12,0,0"
+                          core:AutoHideScrollBar.Enable="True"
+                          Visibility="{Binding HasRecentImages, Converter={StaticResource BoolToVisibilityConverter}}">
+                <ItemsControl ItemsSource="{Binding RecentImages}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Width="98" Height="62" Margin="0,0,9,0">
+                                <Button Width="98" Height="62" Padding="0" Cursor="Hand"
+                                        Command="{Binding DataContext.SelectRecentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}" Click="RecentThumb_Click"
+                                        ToolTip="{Binding SizeText}">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="Bd" Width="98" Height="62" CornerRadius="11"
+                                                    Background="{DynamicResource InputBackground}"
+                                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1.5"
+                                                    Padding="2">
+                                                <Grid>
+                                                    <Border CornerRadius="8" core:RoundedClip.CornerRadius="8">
+                                                        <Image Source="{Binding Image}" Stretch="UniformToFill"/>
+                                                    </Border>
+                                                    <Border x:Name="TimeBd" VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                                                            Margin="0,0,4,4" Padding="5,2" CornerRadius="6"
+                                                            Background="{DynamicResource OverlayBrush}" Opacity="0.85">
+                                                        <TextBlock Text="{Binding TimeText}" FontSize="10.5" Foreground="#FFFFFF"/>
+                                                    </Border>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                </Trigger>
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                    <Setter TargetName="Bd" Property="BorderThickness" Value="2.5"/>
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+
+                                <!-- 复合图角标：切换查看首图 / 主图 -->
+                                <Button HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4,4,0,0"
+                                        Cursor="Hand" Click="ThumbLayers_Click"
+                                        Visibility="{Binding HasBadge, Converter={StaticResource BoolToVisibilityConverter}}"
+                                        ToolTip="{Binding LayersToolTip}"
+                                        AutomationProperties.Name="切换采样图">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="BadgeBd" CornerRadius="6" Padding="5,2"
+                                                    Background="{DynamicResource OverlayBrush}" Opacity="0.9">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE81E;" FontFamily="Segoe MDL2 Assets"
+                                                               FontSize="10" Foreground="#FFFFFF" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding ImageCount}" FontSize="9.5" Foreground="#FFFFFF"
+                                                               Margin="3,0,0,0" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="BadgeBd" Property="Opacity" Value="1"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- 底部操作 -->
+            <Grid Grid.Row="3" Margin="0,12,0,0">
+                <Button Style="{StaticResource PrimaryRedButton}" MinWidth="150"
+                        HorizontalAlignment="Right" Command="{Binding GenerateCommand}"
+                        AutomationProperties.Name="{Binding GenerateButtonText}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE768;" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                                   Margin="0,0,8,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding GenerateButtonText}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+        <!-- 最近作品复合图图层面板：现代圆角浮层，替代系统旧式菜单 -->
+        <Popup x:Name="LayersPopup" AllowsTransparency="True" Placement="Bottom"
+               VerticalOffset="6" HorizontalOffset="-6" PopupAnimation="Fade" StaysOpen="False">
+            <Border Margin="12" CornerRadius="14" Padding="6"
+                    Background="{DynamicResource CardBackground}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="20" ShadowDepth="4" Direction="270"
+                                      Opacity="0.24" Color="#000000"/>
+                </Border.Effect>
+                <StackPanel Width="264">
+                    <Grid Margin="10,6,10,6">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE81E;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                       Foreground="{DynamicResource TextTertiary}"
+                                       VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <TextBlock Text="切换查看图层" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock Text="2 张" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   FontSize="10" Foreground="{DynamicResource TextTertiary}"/>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="8,0,8,4"/>
+
+                    <!-- 首图：一次采样 / 参考图 / 选框画布 -->
+                    <Button Click="LayersFirst_Click" Cursor="Hand"
+                            HorizontalContentAlignment="Stretch">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="RowBd" Background="Transparent" CornerRadius="10" Padding="8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="46"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="46" Height="46" CornerRadius="9"
+                                                Background="{DynamicResource InputBackground}"
+                                                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                                                core:RoundedClip.CornerRadius="9">
+                                            <Image Source="{Binding FirstImage}" Stretch="UniformToFill"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding FirstTitle}" FontSize="12.5" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimary}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding FirstSize}" FontSize="10.5"
+                                                       Foreground="{DynamicResource TextTertiary}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Grid Grid.Column="2" Width="22" Height="22" VerticalAlignment="Center">
+                                            <Border CornerRadius="11" Background="{DynamicResource AccentSoft}"
+                                                    Visibility="{Binding FirstCheckVisibility}">
+                                                <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                           Foreground="{DynamicResource Accent}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock Text="&#xE76C;" Visibility="{Binding FirstChevronVisibility}"
+                                                       FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                       Foreground="{DynamicResource TextTertiary}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="RowBd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="RowBd" Property="Background" Value="{DynamicResource SelectedBackground}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+
+                    <!-- 主图：二次采样结果 / 生成结果 -->
+                    <Button Click="LayersSecond_Click" Cursor="Hand"
+                            HorizontalContentAlignment="Stretch" Margin="0,2,0,0">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="RowBd" Background="Transparent" CornerRadius="10" Padding="8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="46"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="46" Height="46" CornerRadius="9"
+                                                Background="{DynamicResource InputBackground}"
+                                                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                                                core:RoundedClip.CornerRadius="9">
+                                            <Image Source="{Binding SecondImage}" Stretch="UniformToFill"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding SecondTitle}" FontSize="12.5" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimary}"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding SecondSize}" FontSize="10.5"
+                                                       Foreground="{DynamicResource TextTertiary}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <Grid Grid.Column="2" Width="22" Height="22" VerticalAlignment="Center">
+                                            <Border CornerRadius="11" Background="{DynamicResource AccentSoft}"
+                                                    Visibility="{Binding SecondCheckVisibility}">
+                                                <TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                           Foreground="{DynamicResource Accent}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock Text="&#xE76C;" Visibility="{Binding SecondChevronVisibility}"
+                                                       FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                       Foreground="{DynamicResource TextTertiary}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="RowBd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="RowBd" Property="Background" Value="{DynamicResource SelectedBackground}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                </StackPanel>
+            </Border>
+        </Popup>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,0 +1,19 @@
+<UserControl x:Class="SheepComfy.Plugin.Moss.LayoutCanvas"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 选框生图画布：按画面尺寸等比显示，支持拖拽新建 / 移动 / 四角缩放选框；只读模式用于主面板预览 -->
+    <Grid x:Name="Root" Background="{DynamicResource PreviewStage}" ClipToBounds="True"
+          SizeChanged="Root_SizeChanged">
+        <Canvas x:Name="CanvasHost" HorizontalAlignment="Center" VerticalAlignment="Center"
+                Focusable="True" FocusVisualStyle="{x:Null}"
+                Background="{DynamicResource InputBackground}"
+                Cursor="Cross" MouseLeftButtonDown="Canvas_MouseDown"
+                MouseMove="Canvas_MouseMove" MouseLeftButtonUp="Canvas_MouseUp"
+                LostMouseCapture="Canvas_LostMouseCapture"
+                MouseRightButtonDown="Canvas_RightClick">
+            <Canvas x:Name="GuidesLayer" IsHitTestVisible="False"/>
+            <Canvas x:Name="BoxesLayer" IsHitTestVisible="False"/>
+            <Canvas x:Name="DraftLayer" IsHitTestVisible="False"/>
+        </Canvas>
+    </Grid>
+</UserControl>

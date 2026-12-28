@@ -1,0 +1,915 @@
+<UserControl x:Class="SheepComfy.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:SheepComfy.App.Controls"
+             xmlns:core="clr-namespace:SheepComfy.Core.Wpf;assembly=SheepComfy.Core">
+
+    <UserControl.Resources>
+        <!-- 基础模型下载分组头：整行可点，展开时箭头朝上 -->
+        <Style x:Key="ModelGroupHeaderToggle" TargetType="ToggleButton">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="9" Padding="4,3">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Note}" FontSize="10.5"
+                                               Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap"
+                                               Margin="0,3,0,0"/>
+                                </StackPanel>
+                                <Border Grid.Column="1" CornerRadius="8" Padding="8,4"
+                                        VerticalAlignment="Center" Margin="0,0,6,0">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAllReady}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource SuccessSoft}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6" Height="6" Margin="0,0,5,0" VerticalAlignment="Center">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{DynamicResource TextTertiary}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsAllReady}" Value="True">
+                                                            <Setter Property="Fill" Value="{DynamicResource Success}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <TextBlock Text="{Binding SummaryText}" FontSize="10.5" FontWeight="SemiBold">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsAllReady}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource Success}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock Grid.Column="2" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                           Tag="GroupChevron" Foreground="{DynamicResource TextSecondary}"
+                                           VerticalAlignment="Center" Margin="2,0,4,0" RenderTransformOrigin="0.5,0.5">
+                                    <TextBlock.RenderTransform>
+                                        <RotateTransform Angle="0"/>
+                                    </TextBlock.RenderTransform>
+                                </TextBlock>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 设置二级导航：胶囊分段标签，选中项以强调色 + 浮起底片呈现 -->
+        <Style x:Key="SettingsTabRadio" TargetType="RadioButton">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" CornerRadius="9" Padding="10,0"
+                                Background="Transparent" BorderThickness="1"
+                                BorderBrush="Transparent" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="TabScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource InputBackground}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderSoft}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleX"
+                                                             To="1.035" Duration="0:0:0.2">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleY"
+                                                             To="1.035" Duration="0:0:0.2">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <BackEase EasingMode="EaseOut" Amplitude="0.5"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleX"
+                                                             To="1" Duration="0:0:0.15"/>
+                                            <DoubleAnimation Storyboard.TargetName="TabScale" Storyboard.TargetProperty="ScaleY"
+                                                             To="1" Duration="0:0:0.15"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 固定页头：标题 + 二级导航 -->
+        <StackPanel Grid.Row="0" MaxWidth="800" HorizontalAlignment="Stretch">
+            <TextBlock Text="设置" Style="{StaticResource TextTitle}"/>
+            <TextBlock Text="主题、后端、模型与导航栏 · 修改即时生效" Style="{StaticResource TextSubtitle}" Margin="0,4,0,16"/>
+            <Border Background="{DynamicResource PreviewStage}" CornerRadius="12" Padding="4"
+                    BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1" Margin="0,0,0,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <RadioButton x:Name="GeneralTab" Grid.Column="0" Content="通用" GroupName="SettingsTab"
+                                 Style="{StaticResource SettingsTabRadio}" Tag="general"
+                                 Checked="SettingsTab_Checked" IsChecked="True"/>
+                    <RadioButton x:Name="BackendTab" Grid.Column="1" Content="后端" GroupName="SettingsTab"
+                                 Style="{StaticResource SettingsTabRadio}" Tag="backend"
+                                 Checked="SettingsTab_Checked"/>
+                    <RadioButton x:Name="ModelsTab" Grid.Column="2" Content="模型" GroupName="SettingsTab"
+                                 Style="{StaticResource SettingsTabRadio}" Tag="models"
+                                 Checked="SettingsTab_Checked"/>
+                    <RadioButton x:Name="WorkflowTab" Grid.Column="3" Content="工作流" GroupName="SettingsTab"
+                                 Style="{StaticResource SettingsTabRadio}" Tag="workflow"
+                                 Checked="SettingsTab_Checked"/>
+                    <RadioButton x:Name="PluginsTab" Grid.Column="4" Content="导航栏管理" GroupName="SettingsTab"
+                                 Style="{StaticResource SettingsTabRadio}" Tag="plugins"
+                                 Checked="SettingsTab_Checked"/>
+                    <RadioButton x:Name="RecycleTab" Grid.Column="5" Content="回收站" GroupName="SettingsTab"
+                                 Style="{StaticResource SettingsTabRadio}" Tag="recycle"
+                                 Checked="SettingsTab_Checked"/>
+                </Grid>
+            </Border>
+        </StackPanel>
+
+        <!-- 内容区：各二级页面静态创建、按需显隐，保留绑定与滚动性能 -->
+        <ScrollViewer x:Name="TabScrollViewer" Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel MaxWidth="800" HorizontalAlignment="Stretch" Margin="0,0,4,18">
+
+                <!-- ===== 通用 ===== -->
+                <StackPanel x:Name="GeneralPanel">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="外观" Style="{StaticResource TextLabel}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="跟随系统" GroupName="AppTheme" Tag="System"
+                                     PreviewMouseLeftButtonDown="ThemeOption_PreviewMouseLeftButtonDown"
+                                     IsChecked="{Binding IsSystemTheme, Mode=TwoWay}"
+                                     Style="{StaticResource PillRadio}" Margin="0,0,10,0"/>
+                        <RadioButton Content="深色 · 纯灰质感" GroupName="AppTheme" Tag="Dark"
+                                     PreviewMouseLeftButtonDown="ThemeOption_PreviewMouseLeftButtonDown"
+                                     IsChecked="{Binding IsDarkTheme, Mode=TwoWay}"
+                                     Style="{StaticResource PillRadio}" Margin="0,0,10,0"/>
+                        <RadioButton Content="浅色 · 奶白暖调" GroupName="AppTheme" Tag="Light"
+                                     PreviewMouseLeftButtonDown="ThemeOption_PreviewMouseLeftButtonDown"
+                                     IsChecked="{Binding IsLightTheme, Mode=TwoWay}"
+                                     Style="{StaticResource PillRadio}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding ThemeHint}" Style="{StaticResource TextCaption}"
+                               Foreground="{DynamicResource TextTertiary}" Margin="2,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="语言" Style="{StaticResource TextLabel}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="简体中文" GroupName="AppLanguage"
+                                     IsChecked="{Binding IsChineseLanguage, Mode=TwoWay}"
+                                     Style="{StaticResource PillRadio}" Margin="0,0,10,0"/>
+                        <RadioButton Content="English" GroupName="AppLanguage"
+                                     IsChecked="{Binding IsEnglishLanguage, Mode=TwoWay}"
+                                     Style="{StaticResource PillRadio}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding LanguageHint}" Style="{StaticResource TextCaption}"
+                               Foreground="{DynamicResource TextTertiary}" Margin="2,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="资源监视" Style="{StaticResource TextLabel}"/>
+                    <CheckBox Content="显示桌面右下角资源监视悬浮球"
+                              IsChecked="{Binding ShowResourceMonitor}" Style="{StaticResource SwitchCheckBox}"
+                              AutomationProperties.Name="显示资源监视悬浮球"
+                              ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="30000"
+                              ToolTip="开启后在桌面右下角显示 CPU / 内存 / GPU / 显存悬浮球，可展开查看并释放显存；关闭后隐藏悬浮球并停止后台采样"/>
+                    <TextBlock Text="开启后实时显示 CPU / 内存 / GPU / 显存占用，可随时展开并释放显存；关闭后隐藏悬浮球并停止后台采样。"
+                               Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextTertiary}"
+                               Margin="2,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="图库" Style="{StaticResource TextLabel}"/>
+                    <CheckBox Content="全部展开子文件夹"
+                              IsChecked="{Binding GalleryIncludeSubfolders, Mode=TwoWay}" Style="{StaticResource SwitchCheckBox}"
+                              AutomationProperties.Name="图库全部展开子文件夹"
+                              ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="30000"
+                              ToolTip="开启后图库会递归展开当前目录下所有子文件夹里的图片；关闭时子文件夹以一沓图片的文件夹卡片展示"/>
+                    <TextBlock Text="开启后图库会完全展开当前目录下所有子文件夹中的图片；关闭时子文件夹以一沓图片的文件夹卡片展示，点击卡片即可进入。"
+                               Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextTertiary}"
+                               Margin="2,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="图像生成" Style="{StaticResource TextLabel}"/>
+                    <CheckBox Content="二次采样时同时输出一次采样图"
+                              IsChecked="{Binding ExportFirstPassImage}" Style="{StaticResource SwitchCheckBox}"
+                              ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="30000"
+                              ToolTip="开启后二次采样会保留首遍采样图，可在结果区单独查看或与二采图滑动对比；关闭则只输出二采图"/>
+                    <TextBlock Text="开启后可点击结果区右上角“对比”查看两图差异，关闭则只输出二次采样图。"
+                               Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextTertiary}"
+                               Margin="2,8,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+                </StackPanel>
+
+                <!-- ===== 后端 ===== -->
+                <StackPanel x:Name="BackendPanel" Visibility="Collapsed">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="ComfyUI 后端" Style="{StaticResource TextLabel}"/>
+                    <CheckBox Content="使用内置演示后端（无需安装 ComfyUI）"
+                              IsChecked="{Binding UseMockBackend}" Style="{StaticResource SwitchCheckBox}"
+                              Margin="0,0,0,16"/>
+                    <TextBlock Text="ComfyUI 目录（包含 main.py）" Style="{StaticResource TextCaption}"
+                               Margin="2,0,0,6"/>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Text="{Binding ComfyUIPath, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource InputTextBox}" Margin="0,0,8,0"/>
+                        <Button Grid.Column="1" Content="浏览…" Height="40" Style="{StaticResource SoftButton}"
+                                Command="{Binding BrowsePathCommand}"/>
+                    </Grid>
+                    <TextBlock Text="模型目录（models，内含 unet / clip / vae 等子目录）" Style="{StaticResource TextCaption}"
+                               Margin="2,0,0,6"/>
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Text="{Binding ModelsDirectory, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource InputTextBox}" Margin="0,0,8,0"
+                                 ToolTip="插件会扫描该目录下的 unet / clip / vae 模型文件，供界面下拉选择"/>
+                        <Button Grid.Column="1" Content="浏览…" Height="40" Style="{StaticResource SoftButton}"
+                                Command="{Binding BrowseModelsDirectoryCommand}"/>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="0.7*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Text="Python" Style="{StaticResource TextCaption}" Margin="2,0,0,6"/>
+                            <TextBox Text="{Binding ComfyUIPython, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource InputTextBox}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                            <TextBlock Text="启动参数" Style="{StaticResource TextCaption}" Margin="2,0,0,6"/>
+                            <TextBox Text="{Binding ComfyUIArgs, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource InputTextBox}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="端口" Style="{StaticResource TextCaption}" Margin="2,0,0,6"/>
+                            <TextBox Text="{Binding ComfyUIPortText, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource InputTextBox}"
+                                     ToolTip="1–65535，修改停顿后自动重连"/>
+                            <TextBlock Text="需为 1–65535" Style="{StaticResource TextCaption}"
+                                       Foreground="{DynamicResource Error}" Margin="2,4,0,0"
+                                       Visibility="{Binding IsPortValid, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="ComfyUI 启动方式" Style="{StaticResource TextCaption}" Margin="2,16,0,8"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Content="应用自动启动" GroupName="BackendStartMode"
+                                     IsChecked="{Binding IsAutoStartMode, Mode=TwoWay}"
+                                     Style="{StaticResource PillRadio}" Margin="0,0,10,0"/>
+                        <RadioButton Content="手动启动（自行打开后端）" GroupName="BackendStartMode"
+                                     IsChecked="{Binding IsManualStartMode, Mode=TwoWay}"
+                                     Style="{StaticResource PillRadio}"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding BackendStartModeHint}" Style="{StaticResource TextCaption}"
+                               Margin="2,8,0,0" TextWrapping="Wrap" MaxWidth="620"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                        <Button Content="测试连接" Height="36" Style="{StaticResource SoftButton}"
+                                Command="{Binding TestConnectionCommand}"/>
+                        <TextBlock Text="{Binding ConnectionStatus}" Style="{StaticResource TextCaption}"
+                                   VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"
+                                   MaxWidth="520"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+                </StackPanel>
+
+                <!-- ===== 模型（基础模型下载） ===== -->
+                <StackPanel x:Name="ModelsPanel" Visibility="Collapsed">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <Grid>
+                        <StackPanel Margin="0,0,96,0">
+                            <TextBlock Text="本地工作流基本模型与必要 LoRA" Style="{StaticResource TextLabel}"/>
+                            <TextBlock Text="{Binding ModelDownloadSummary}" Style="{StaticResource TextCaption}"
+                                       Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap"
+                                       Margin="2,2,0,0"/>
+                        </StackPanel>
+                        <Button Content="重新检测" Height="32" Padding="12,0" HorizontalAlignment="Right"
+                                VerticalAlignment="Top" Style="{StaticResource SoftButton}"
+                                Command="{Binding RefreshModelDownloadsCommand}"
+                                ToolTip="按上方填写的模型目录重新检测安装状态"/>
+                    </Grid>
+                    <TextBlock Text="每个分组中的「主模型」「文本编码器」等组件，只需在下面任选 1 个版本下载即可，不需要全部下载；带「推荐」标签的版本优先。第一组「必要 LoRA 下载」已置顶并默认展开；新增的 SeedVR2 与 Ideogram 4.6 分组包含对应主模型、文本编码器 / VAE 与 Magic Prompt LoRA 的下载地址。提供 ModelScope / HuggingFace 镜像（hf-mirror.com）/ HF 原站链接（Ideogram 4.6 权重需先同意非商用许可），点击用浏览器打开，下载后放入对应子目录。"
+                               Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextTertiary}"
+                               TextWrapping="Wrap" Margin="2,6,0,12"/>
+
+                    <ItemsControl ItemsSource="{Binding ModelDownloadGroups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource InputBackground}" CornerRadius="12"
+                                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                                        Padding="10,8" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <ToggleButton Style="{StaticResource ModelGroupHeaderToggle}"
+                                                      IsChecked="{Binding IsExpanded, Mode=TwoWay}"
+                                                      Loaded="ModelGroupHeaderToggle_Loaded"
+                                                      Click="ModelGroupHeaderToggle_Click"
+                                                      ToolTip="点击展开 / 收起该工作流的模型下载链接"
+                                                      AutomationProperties.Name="展开或收起模型下载分组"/>
+
+                                        <controls:AnimatedDisclosure Margin="2,6,2,2"
+                                                                    IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                                            <StackPanel>
+                                            <Border Height="1" Background="{DynamicResource Divider}" Margin="0,0,0,8"/>
+                                            <ItemsControl ItemsSource="{Binding Slots}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="{DynamicResource PreviewStage}" CornerRadius="9"
+                                                                Padding="10,8" Margin="0,0,0,6">
+                                                            <StackPanel>
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                                        <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                                                                 Margin="0,0,6,0" ToolTip="{Binding StatusTip}">
+                                                                            <Ellipse.Style>
+                                                                                <Style TargetType="Ellipse">
+                                                                                    <Setter Property="Fill" Value="{DynamicResource Warning}"/>
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                                                            <Setter Property="Fill" Value="{DynamicResource Success}"/>
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Ellipse.Style>
+                                                                        </Ellipse>
+                                                                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold"
+                                                                                   Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                                                        <Border Background="{DynamicResource AccentSoft}" CornerRadius="6"
+                                                                                Padding="6,2" Margin="7,0,0,0" VerticalAlignment="Center"
+                                                                                ToolTip="{Binding KindTip}">
+                                                                            <TextBlock Text="{Binding KindText}" FontSize="9.5" FontWeight="SemiBold"
+                                                                                       Foreground="{DynamicResource TextSecondary}"/>
+                                                                        </Border>
+                                                                        <TextBlock Text="{Binding InstalledOptionText}" FontSize="10"
+                                                                                   Foreground="{DynamicResource Success}" VerticalAlignment="Center"
+                                                                                   Margin="8,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="240"
+                                                                                   ToolTip="{Binding StatusTip}">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock">
+                                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
+                                                                    </StackPanel>
+                                                                    <Border Grid.Column="1" CornerRadius="7" Padding="8,3" VerticalAlignment="Center"
+                                                                            ToolTip="{Binding StatusTip}">
+                                                                        <Border.Style>
+                                                                            <Style TargetType="Border">
+                                                                                <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                                                        <Setter Property="Background" Value="{DynamicResource SuccessSoft}"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Border.Style>
+                                                                        <StackPanel Orientation="Horizontal">
+                                                                            <Ellipse Width="5" Height="5" Margin="0,0,4,0" VerticalAlignment="Center">
+                                                                                <Ellipse.Style>
+                                                                                    <Style TargetType="Ellipse">
+                                                                                        <Setter Property="Fill" Value="{DynamicResource Warning}"/>
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                                                                <Setter Property="Fill" Value="{DynamicResource Success}"/>
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </Ellipse.Style>
+                                                                            </Ellipse>
+                                                                            <TextBlock Text="{Binding StatusText}" FontSize="10" FontWeight="SemiBold">
+                                                                                <TextBlock.Style>
+                                                                                    <Style TargetType="TextBlock">
+                                                                                        <Setter Property="Foreground" Value="{DynamicResource Warning}"/>
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                                                                <Setter Property="Foreground" Value="{DynamicResource Success}"/>
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </TextBlock.Style>
+                                                                            </TextBlock>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </Grid>
+                                                                <TextBlock Text="{Binding Hint}" FontSize="10"
+                                                                           Foreground="{DynamicResource TextTertiary}"
+                                                                           Margin="13,3,0,0" TextWrapping="Wrap"/>
+                                                                <Border Height="1" Background="{DynamicResource Divider}" Margin="13,7,0,7"/>
+                                                                <ItemsControl ItemsSource="{Binding Options}" Margin="13,0,0,0">
+                                                                    <ItemsControl.ItemTemplate>
+                                                                        <DataTemplate>
+                                                                            <StackPanel Margin="0,0,0,8">
+                                                                                <Grid>
+                                                                                    <Grid.ColumnDefinitions>
+                                                                                        <ColumnDefinition Width="*"/>
+                                                                                        <ColumnDefinition Width="Auto"/>
+                                                                                    </Grid.ColumnDefinitions>
+                                                                                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                                                                        <StackPanel Orientation="Horizontal">
+                                                                                            <Border CornerRadius="5" Padding="5,1" Margin="0,0,6,0"
+                                                                                                    VerticalAlignment="Center"
+                                                                                                    Visibility="{Binding HasTag, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                                                                <Border.Style>
+                                                                                                    <Style TargetType="Border">
+                                                                                                        <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                                                                                        <Style.Triggers>
+                                                                                                            <DataTrigger Binding="{Binding IsRecommended}" Value="True">
+                                                                                                                <Setter Property="Background" Value="{DynamicResource Accent}"/>
+                                                                                                            </DataTrigger>
+                                                                                                        </Style.Triggers>
+                                                                                                    </Style>
+                                                                                                </Border.Style>
+                                                                                                <TextBlock Text="{Binding Tag}" FontSize="9" FontWeight="SemiBold">
+                                                                                                    <TextBlock.Style>
+                                                                                                        <Style TargetType="TextBlock">
+                                                                                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+                                                                                                            <Style.Triggers>
+                                                                                                                <DataTrigger Binding="{Binding IsRecommended}" Value="True">
+                                                                                                                    <Setter Property="Foreground" Value="{DynamicResource TextOnAccent}"/>
+                                                                                                                </DataTrigger>
+                                                                                                            </Style.Triggers>
+                                                                                                        </Style>
+                                                                                                    </TextBlock.Style>
+                                                                                                </TextBlock>
+                                                                                            </Border>
+                                                                                            <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold"
+                                                                                                       Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                                                                                            <TextBlock Text="{Binding Role}" FontSize="9.5"
+                                                                                                       Foreground="{DynamicResource TextTertiary}"
+                                                                                                       VerticalAlignment="Center" Margin="7,0,0,0"
+                                                                                                       TextTrimming="CharacterEllipsis"/>
+                                                                                        </StackPanel>
+                                                                                        <TextBlock Text="{Binding FileInfoText}" FontSize="9.5"
+                                                                                                   Foreground="{DynamicResource TextTertiary}"
+                                                                                                   Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
+                                                                                                   ToolTip="{Binding FileInfoText}"/>
+                                                                                    </StackPanel>
+                                                                                    <Border Grid.Column="1" CornerRadius="7" Padding="7,3" VerticalAlignment="Top"
+                                                                                            Margin="0,1,0,0" ToolTip="{Binding StatusTip}">
+                                                                                        <Border.Style>
+                                                                                            <Style TargetType="Border">
+                                                                                                <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                                                                                <Style.Triggers>
+                                                                                                    <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                                                                        <Setter Property="Background" Value="{DynamicResource SuccessSoft}"/>
+                                                                                                    </DataTrigger>
+                                                                                                </Style.Triggers>
+                                                                                            </Style>
+                                                                                        </Border.Style>
+                                                                                        <StackPanel Orientation="Horizontal">
+                                                                                            <Ellipse Width="5" Height="5" Margin="0,0,4,0" VerticalAlignment="Center">
+                                                                                                <Ellipse.Style>
+                                                                                                    <Style TargetType="Ellipse">
+                                                                                                        <Setter Property="Fill" Value="{DynamicResource TextTertiary}"/>
+                                                                                                        <Style.Triggers>
+                                                                                                            <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                                                                                <Setter Property="Fill" Value="{DynamicResource Success}"/>
+                                                                                                            </DataTrigger>
+                                                                                                        </Style.Triggers>
+                                                                                                    </Style>
+                                                                                                </Ellipse.Style>
+                                                                                            </Ellipse>
+                                                                                            <TextBlock Text="{Binding StatusText}" FontSize="10" FontWeight="SemiBold">
+                                                                                                <TextBlock.Style>
+                                                                                                    <Style TargetType="TextBlock">
+                                                                                                        <Setter Property="Foreground" Value="{DynamicResource TextTertiary}"/>
+                                                                                                        <Style.Triggers>
+                                                                                                            <DataTrigger Binding="{Binding IsInstalled}" Value="True">
+                                                                                                                <Setter Property="Foreground" Value="{DynamicResource Success}"/>
+                                                                                                            </DataTrigger>
+                                                                                                        </Style.Triggers>
+                                                                                                    </Style>
+                                                                                                </TextBlock.Style>
+                                                                                            </TextBlock>
+                                                                                        </StackPanel>
+                                                                                    </Border>
+                                                                                </Grid>
+                                                                                <ItemsControl ItemsSource="{Binding Links}" Margin="0,6,0,0">
+                                                                                    <ItemsControl.ItemsPanel>
+                                                                                        <ItemsPanelTemplate>
+                                                                                            <WrapPanel/>
+                                                                                        </ItemsPanelTemplate>
+                                                                                    </ItemsControl.ItemsPanel>
+                                                                                    <ItemsControl.ItemTemplate>
+                                                                                        <DataTemplate>
+                                                                                            <Button Content="{Binding Label}" Height="26" Padding="9,0"
+                                                                                                    FontSize="10" Margin="0,0,6,4"
+                                                                                                    Style="{StaticResource SoftButton}"
+                                                                                                    ToolTip="{Binding Url}"
+                                                                                                    Command="{Binding DataContext.OpenModelLinkCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                                                    CommandParameter="{Binding}"/>
+                                                                                        </DataTemplate>
+                                                                                    </ItemsControl.ItemTemplate>
+                                                                                </ItemsControl>
+                                                                            </StackPanel>
+                                                                        </DataTemplate>
+                                                                    </ItemsControl.ItemTemplate>
+                                                                </ItemsControl>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <Button Content="复制本组全部链接" HorizontalAlignment="Left" Height="28"
+                                                    Padding="10,0" FontSize="10.5" Style="{StaticResource SoftButton}"
+                                                    Command="{Binding DataContext.CopyModelGroupLinksCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            </StackPanel>
+                                        </controls:AnimatedDisclosure>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding ModelDownloadMessage}" Style="{StaticResource TextCaption}"
+                               Foreground="{DynamicResource TextTertiary}" TextWrapping="Wrap"
+                               Margin="2,4,0,0"/>
+                </StackPanel>
+            </Border>
+                </StackPanel>
+
+                <!-- ===== 工作流 ===== -->
+                <StackPanel x:Name="WorkflowPanel" Visibility="Collapsed">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="工作流参数" Style="{StaticResource TextLabel}"/>
+                    <TextBlock Text="各工作流的参数会自动保存，下次打开保持上一次调整的值；这里可以把它们恢复到工作流默认值（包含提示词、模型、LoRA 等全部参数）。"
+                               Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextTertiary}"
+                               TextWrapping="Wrap" Margin="2,0,0,12"/>
+                    <ItemsControl ItemsSource="{Binding WorkflowParameters}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource InputBackground}" CornerRadius="12"
+                                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                                        Padding="14,10" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontSize="13"
+                                                       Foreground="{DynamicResource TextPrimary}"/>
+                                            <TextBlock Text="{Binding Description}" FontSize="11"
+                                                       Foreground="{DynamicResource TextTertiary}" Margin="0,2,0,0"
+                                                       TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="1" Content="恢复默认" Height="34"
+                                                Style="{StaticResource SoftButton}" Margin="12,0,0,0"
+                                                VerticalAlignment="Center" Command="{Binding ResetCommand}"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="暂无支持参数重置的工作流"
+                               FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,2">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding WorkflowParameters.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{Binding WorkflowParameterMessage}" Style="{StaticResource TextCaption}"
+                               TextWrapping="Wrap" Margin="2,4,0,0"/>
+                </StackPanel>
+            </Border>
+                </StackPanel>
+
+                <!-- ===== 导航栏管理 ===== -->
+                <StackPanel x:Name="PluginsPanel" Visibility="Collapsed">
+            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="导航栏管理" Style="{StaticResource TextLabel}"/>
+                    <TextBlock Text="关闭的模块不会加载，也不出现在左侧导航；可用右侧箭头调整显示顺序"
+                               Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextTertiary}"
+                               Margin="2,0,0,12"/>
+                    <ItemsControl ItemsSource="{Binding Plugins}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{DynamicResource InputBackground}" CornerRadius="12"
+                                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                                        Padding="14,10" Margin="0,0,0,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding DisplayName}" FontSize="13"
+                                                       Foreground="{DynamicResource TextPrimary}"/>
+                                            <TextBlock Text="{Binding Description}" FontSize="11"
+                                                       Foreground="{DynamicResource TextTertiary}" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                        <CheckBox Grid.Column="1" IsChecked="{Binding Enabled}"
+                                                  Style="{StaticResource SwitchCheckBox}" Margin="0,0,14,0"
+                                                  Click="PluginSwitch_Click"
+                                                  Content="{Binding EnableLabel}"/>
+                                        <Button Grid.Column="2" Content="&#xE70E;" FontFamily="Segoe MDL2 Assets"
+                                                FontSize="10" Width="30" Height="30"
+                                                Style="{StaticResource IconButton}"
+                                                Command="{Binding MoveUpCommand}" Margin="0,0,6,0" ToolTip="上移"/>
+                                        <Button Grid.Column="3" Content="&#xE70D;" FontFamily="Segoe MDL2 Assets"
+                                                FontSize="10" Width="30" Height="30"
+                                                Style="{StaticResource IconButton}"
+                                                Command="{Binding MoveDownCommand}" ToolTip="下移"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+                </StackPanel>
+
+                <!-- ===== 回收站 ===== -->
+                <StackPanel x:Name="RecyclePanel" Visibility="Collapsed">
+                    <StackPanel.Resources>
+                        <!-- 回收站缩略图：整块可点查看大图，悬停轻微放大并点亮放大角标 -->
+                        <Style x:Key="RecycleThumbButton" TargetType="Button">
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Frame" Width="86" Height="62" CornerRadius="10"
+                                                Background="{DynamicResource PreviewStage}"
+                                                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                                                ClipToBounds="True" core:RoundedClip.CornerRadius="10"
+                                                RenderTransformOrigin="0.5,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform/>
+                                            </Border.RenderTransform>
+                                            <Grid>
+                                                <ContentPresenter/>
+                                                <Border x:Name="ZoomBadge" Width="22" Height="22" CornerRadius="7"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                                        Margin="4" Background="{DynamicResource InputBackground}"
+                                                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                                                        Opacity="0.92">
+                                                    <TextBlock x:Name="ZoomGlyph" Text="&#xE8A3;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                               Foreground="{DynamicResource TextSecondary}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                <Setter TargetName="ZoomBadge" Property="Background" Value="{DynamicResource Accent}"/>
+                                                <Setter TargetName="ZoomBadge" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                <Setter TargetName="ZoomBadge" Property="Opacity" Value="1"/>
+                                                <Setter TargetName="ZoomGlyph" Property="Foreground" Value="White"/>
+                                                <Trigger.EnterActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="Frame"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                             To="1.05" Duration="0:0:0.14">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                            <DoubleAnimation Storyboard.TargetName="Frame"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                             To="1.05" Duration="0:0:0.14">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.EnterActions>
+                                                <Trigger.ExitActions>
+                                                    <BeginStoryboard>
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetName="Frame"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                                             To="1" Duration="0:0:0.18">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                            <DoubleAnimation Storyboard.TargetName="Frame"
+                                                                             Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                                             To="1" Duration="0:0:0.18">
+                                                                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                                            </DoubleAnimation>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </Trigger.ExitActions>
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter TargetName="Frame" Property="Opacity" Value="0.86"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </StackPanel.Resources>
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="回收站" Style="{StaticResource TextLabel}"/>
+                                    <TextBlock Text="删除的图片会先移入回收站，最长保留 30 天，到期后自动彻底删除。"
+                                               Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextTertiary}"
+                                               Margin="2,0,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Button Grid.Column="1" Content="清空回收站" Height="32" Padding="14,0" FontSize="11.5"
+                                        VerticalAlignment="Center" Margin="12,0,0,0"
+                                        Style="{StaticResource SoftButton}" Foreground="{DynamicResource BrandRed}"
+                                        Command="{Binding EmptyRecycleCommand}" IsEnabled="{Binding HasRecycleItems}"
+                                        ToolTip="彻底删除回收站中的全部图片（无法恢复）"/>
+                            </Grid>
+                            <Border Height="1" Background="{DynamicResource BorderSoft}" Margin="0,12,0,9"/>
+                            <Grid>
+                                <TextBlock Text="{Binding RecycleSummary}" FontSize="12"
+                                           Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding RecycleMessage}" FontSize="11.5"
+                                           Foreground="{DynamicResource BrandRed}" HorizontalAlignment="Right"
+                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="460"
+                                           Visibility="{Binding HasRecycleMessage, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,12" Padding="8">
+                        <Grid>
+                            <ItemsControl ItemsSource="{Binding RecycleItems}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource InputBackground}" CornerRadius="12"
+                                                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                                                Padding="10,9" Margin="0,0,0,8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="88"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Button Style="{StaticResource RecycleThumbButton}"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding DataContext.ViewRecycleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        ToolTip="{Binding ViewTip}"
+                                                        AutomationProperties.Name="{Binding ViewTip}">
+                                                    <Grid Width="84" Height="60">
+                                                        <TextBlock Text="&#xE91B;" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                                                                   Foreground="{DynamicResource TextTertiary}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                   Visibility="{Binding HasThumbnail, Converter={StaticResource InverseBoolToVisibilityConverter}}"/>
+                                                        <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"
+                                                               RenderOptions.BitmapScalingMode="HighQuality"/>
+                                                    </Grid>
+                                                </Button>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,12,0">
+                                                    <TextBlock Text="{Binding FileName}" FontSize="12.5" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimary}"
+                                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding OriginalPathTip}"/>
+                                                    <TextBlock Text="{Binding Prompt}" FontSize="10.5"
+                                                               Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Visibility="{Binding HasPrompt, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                                    <TextBlock Text="{Binding MetaText}" FontSize="10"
+                                                               Foreground="{DynamicResource TextTertiary}" Margin="0,3,0,0"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Button Content="{Binding RestoreLabel}" Height="30" Padding="12,0" FontSize="11.5"
+                                                            Style="{StaticResource SoftButton}" Margin="0,0,8,0"
+                                                            Command="{Binding DataContext.RestoreRecycleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" ToolTip="{Binding RestoreTip}"/>
+                                                    <Button Content="{Binding DeleteLabel}" Height="30" Padding="12,0" FontSize="11.5"
+                                                            Style="{StaticResource SoftButton}" Foreground="{DynamicResource BrandRed}"
+                                                            Command="{Binding DataContext.DeleteRecyclePermanentlyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}" ToolTip="{Binding DeleteTip}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <StackPanel HorizontalAlignment="Center" Margin="0,34,0,34"
+                                        Visibility="{Binding IsRecycleEmpty, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="26"
+                                           Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center"/>
+                                <TextBlock Text="回收站是空的" FontSize="13" Foreground="{DynamicResource TextSecondary}"
+                                           Margin="0,10,0,0" HorizontalAlignment="Center"/>
+                                <TextBlock Text="删除的图片会显示在这里，可随时恢复或彻底删除。" FontSize="11"
+                                           Foreground="{DynamicResource TextTertiary}" Margin="0,4,0,0"
+                                           HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock Text="回收站最长保留 30 天，到期后将自动彻底删除且无法恢复。"
+                               Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextTertiary}"
+                               Margin="2,0,0,0" TextWrapping="Wrap"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

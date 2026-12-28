@@ -1,0 +1,10 @@
+{
+  "Id": "inpaint",
+  "DisplayName": "面部修复",
+  "Description": "涂抹面部区域 · 重绘五官与皮肤细节（支持任意扩散模型，默认推荐 Z-Image Turbo）",
+  "Group": "创作工具",
+  "DefaultOrder": 2,
+  "IconKey": "Brush",
+  "AssemblyFile": "SheepComfy.Plugin.Moss.dll",
+  "PluginType": "SheepComfy.Plugin.Moss.InpaintPlugin"
+}

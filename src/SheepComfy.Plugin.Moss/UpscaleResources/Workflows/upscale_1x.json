@@ -1,0 +1,81 @@
+{
+  "1": {
+    "inputs": {
+      "model_name": "Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
+      "compute_dtype": "auto",
+      "fast_gelu_fusion": false,
+      "exact_mode": false
+    },
+    "class_type": "KandinskyImageSR2Loader",
+    "_meta": {
+      "title": "Kandinsky ImageSR 2.0 Model",
+      "aux_id": "NidAll/ComfyUI-Kandinsky-ImageSR2",
+      "ver": "1d0f91475106352ede60758bb7f28ec30d9c72d4"
+    }
+  },
+  "2": {
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "加载VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "3": {
+    "inputs": {
+      "image": "角色设定参考图生成 (1).png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "加载图像",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "4": {
+    "inputs": {
+      "upscale_factor": "2",
+      "creativity": 4,
+      "overlap": 0.25,
+      "tile_batch_size": 1,
+      "one_step_t_override": "auto",
+      "vae_decode_mode": "fast_pixel_blend",
+      "model": [
+        "1",
+        0
+      ],
+      "vae": [
+        "2",
+        0
+      ],
+      "image": [
+        "3",
+        0
+      ]
+    },
+    "class_type": "KandinskyImageSR2Upscale",
+    "_meta": {
+      "title": "Kandinsky ImageSR 2.0 Upscale",
+      "aux_id": "NidAll/ComfyUI-Kandinsky-ImageSR2",
+      "ver": "1d0f91475106352ede60758bb7f28ec30d9c72d4"
+    }
+  },
+  "5": {
+    "inputs": {
+      "filename_prefix": "kandinsky_sr2",
+      "images": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "保存图像",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  }
+}

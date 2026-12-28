@@ -1,0 +1,223 @@
+<UserControl x:Class="SheepComfy.Plugin.Moss.SeedVR2View"
+             x:Name="SeedVR2Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:SheepComfy.Core.Wpf;assembly=SheepComfy.Core"
+             xmlns:local="clr-namespace:SheepComfy.Plugin.Moss">
+
+    <UserControl.Resources>
+        <Style x:Key="CollapseToggleButton" TargetType="ToggleButton">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="&#xE70D;"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
+                                                <Setter Property="Text" Value="&#xE70E;"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="330" MinWidth="290" MaxWidth="560"/>
+            <ColumnDefinition Width="12"/>
+            <ColumnDefinition Width="*" MinWidth="380"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- 左侧参数面板 -->
+        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="18,18,14,18">
+            <ScrollViewer x:Name="ParamScroll" Focusable="False"
+                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          core:AutoHideScrollBar.Enable="True">
+                <StackPanel>
+                    <TextBlock Text="SeedVR2 放大" Style="{StaticResource TextTitle}"/>
+                    <Border Background="{DynamicResource InputBackground}" CornerRadius="9"
+                            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                            Padding="10,6" Margin="0,8,0,14" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="5" Height="5" Fill="{DynamicResource Accent}"
+                                       VerticalAlignment="Center" Margin="0,0,7,0"/>
+                            <TextBlock Text="字节 Seed · 一步式扩散修复与超分辨率放大" FontSize="10"
+                                       Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 参考图 -->
+                    <TextBlock Text="参考图" Style="{StaticResource TextLabel}" Margin="2,0,0,8"/>
+                    <local:ImageUploadCard Margin="0,0,0,12"
+                                           HasImage="{Binding HasSourceImage}"
+                                           ImageSource="{Binding SourceImage}"
+                                           InfoText="{Binding SourceInfo}"
+                                           PlaceholderIcon="&#xE91B;"
+                                           PlaceholderTitle="选择一张需要修复放大的图片"
+                                           PlaceholderHint="支持 PNG / JPG / JPEG / WEBP"
+                                           PickHistory="PickSourceHistory_Click"
+                                           PickDisk="PickSourceDisk_Click"
+                                           Delete="DeleteSourceImage_Click"/>
+
+                    <!-- 放大倍数 -->
+                    <TextBlock Text="放大倍数" Style="{StaticResource TextLabel}"
+                               ToolTip="SeedVR2 先按倍率放大输入图，再一步扩散修复细节"/>
+                    <Border Background="{DynamicResource InputBackground}" CornerRadius="11"
+                            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                            Padding="4" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <RadioButton Grid.Column="0" Content="1×" GroupName="SeedVR2Factor"
+                                         Style="{StaticResource SegmentRadio}"
+                                         IsChecked="{Binding IsFactor1, Mode=TwoWay}"/>
+                            <RadioButton Grid.Column="1" Content="2×" GroupName="SeedVR2Factor"
+                                         Style="{StaticResource SegmentRadio}"
+                                         IsChecked="{Binding IsFactor2, Mode=TwoWay}"/>
+                            <RadioButton Grid.Column="2" Content="3×" GroupName="SeedVR2Factor"
+                                         Style="{StaticResource SegmentRadio}"
+                                         IsChecked="{Binding IsFactor3, Mode=TwoWay}"/>
+                            <RadioButton Grid.Column="3" Content="4×" GroupName="SeedVR2Factor"
+                                         Style="{StaticResource SegmentRadio}"
+                                         IsChecked="{Binding IsFactor4, Mode=TwoWay}"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{Binding OutputSizeText}" Style="{StaticResource TextCaption}" FontSize="10.5"
+                               Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,12" TextWrapping="Wrap"/>
+
+                    <!-- 色彩校正 -->
+                    <TextBlock Text="色彩校正" Style="{StaticResource TextLabel}"/>
+                    <ComboBox ItemsSource="{Binding ColorCorrectionOptions}" SelectedItem="{Binding ColorCorrectionLabel}"
+                              Style="{StaticResource SelectComboBox}" Height="36" FontSize="12" Margin="0,0,0,6"/>
+                    <TextBlock Text="{Binding ColorCorrectionHint}" Style="{StaticResource TextCaption}" FontSize="10.5"
+                               Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,12" TextWrapping="Wrap"/>
+
+                    <!-- 种子 -->
+                    <local:SeedPanel/>
+
+                    <!-- 模型（统一可折叠卡片） -->
+                    <Border Background="{DynamicResource InputBackground}" CornerRadius="11"
+                            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                            Padding="11,9" Margin="0,0,0,10">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="模型选择" Style="{StaticResource TextLabel}" Margin="2,0,0,6"/>
+                                    <Border Background="{DynamicResource AccentSoft}" CornerRadius="8"
+                                            Padding="9,5" HorizontalAlignment="Stretch"
+                                            ToolTip="{Binding ModelName}">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsModelPanelExpanded}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <DockPanel>
+                                            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,7,0">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Fill" Value="{DynamicResource Success}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding HasModel}" Value="False">
+                                                                <Setter Property="Fill" Value="{DynamicResource Warning}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <TextBlock Text="{Binding ModelSummary}" FontSize="11.5" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextPrimary}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </Border>
+                                </StackPanel>
+                                <ToggleButton Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0"
+                                              Style="{StaticResource CollapseToggleButton}"
+                                              IsChecked="{Binding IsModelPanelExpanded, Mode=TwoWay}"
+                                              ToolTip="折叠 / 展开模型选择"/>
+                            </Grid>
+                            <StackPanel Margin="0,8,0,0"
+                                        Visibility="{Binding IsModelPanelExpanded, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Border Height="1" Background="{DynamicResource Divider}" Margin="0,0,0,10"/>
+                                <TextBlock Text="主模型（3B 默认 / 可选 7B）" Style="{StaticResource TextLabel}" FontSize="11"/>
+                                <ComboBox ItemsSource="{Binding ModelOptions}" SelectedItem="{Binding ModelName}"
+                                          ToolTip="{Binding ModelName}"
+                                          Style="{StaticResource SelectComboBox}" Margin="0,0,0,4"/>
+                                <TextBlock Text="{Binding ModelTierText}" Style="{StaticResource TextCaption}" FontSize="10.5"
+                                           Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,8" TextWrapping="Wrap"/>
+                                <TextBlock Text="VAE 模型" Style="{StaticResource TextLabel}" FontSize="11"/>
+                                <ComboBox ItemsSource="{Binding VaeOptions}" SelectedItem="{Binding VaeName}"
+                                          ToolTip="{Binding VaeName}"
+                                          Style="{StaticResource SelectComboBox}"/>
+                                <TextBlock Text="{Binding ModelHint}" Style="{StaticResource TextCaption}" FontSize="10.5"
+                                           Foreground="{DynamicResource TextTertiary}" Margin="2,8,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="模型目录与排障见「设置 → 基础模型下载」"
+                               Style="{StaticResource TextCaption}" FontSize="10.5"
+                               Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,8" TextWrapping="Wrap"
+                               ToolTip="模型放在 ComfyUI/models/diffusion_models（主模型）与 models/vae（VAE），可在「设置 → 基础模型下载 → SeedVR2」获取官方地址。若 INT8 输出全黑，请尝试关闭 FlashAttention 或改用 FP8 / FP16 版本。"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- 拖动调整参数面板与预览区的宽度比例 -->
+        <GridSplitter Grid.Column="1" Width="12" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                      Background="Transparent" ResizeBehavior="PreviousAndNext" ResizeDirection="Columns"
+                      ShowsPreview="False" Cursor="SizeWE" ToolTip="拖动调整左右面板比例">
+            <GridSplitter.Template>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Grip" Width="3" Height="46" CornerRadius="1.5"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Background="{DynamicResource Accent}" Opacity="0"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Grip" Property="Opacity" Value="0.55"/>
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Grip" Property="Opacity" Value="0.9"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </GridSplitter.Template>
+        </GridSplitter>
+
+        <local:ResultPreviewPanel Grid.Column="2"/>
+    </Grid>
+</UserControl>

@@ -1,0 +1,132 @@
+{
+  "18:1": {
+    "inputs": {
+      "unet_name": "MossImage-sft\\moss_image_sft_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": { "title": "UNet加载器", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "18:2": {
+    "inputs": {
+      "clip_name": "qwen3.5_9b_int8_convrot.safetensors",
+      "type": "moss_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": { "title": "加载CLIP", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "18:3": {
+    "inputs": { "vae_name": "flux2-vae.safetensors" },
+    "class_type": "VAELoader",
+    "_meta": { "title": "加载VAE", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "lora_control": {
+    "inputs": {
+      "model": ["18:1", 0],
+      "lora_name": "moss_image_color_depth_control.safetensors",
+      "strength_model": 1.0
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": { "title": "MOSS 深度/色彩控制 LoRA", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "load_control": {
+    "inputs": { "image": "example.png" },
+    "class_type": "LoadImage",
+    "_meta": { "title": "加载原始图像", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "canny": {
+    "inputs": {
+      "image": ["load_control", 0],
+      "low_threshold": 0.1,
+      "high_threshold": 0.3
+    },
+    "class_type": "Canny",
+    "_meta": { "title": "Canny 边缘特征提取", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "scale": {
+    "inputs": {
+      "image": ["canny", 0],
+      "upscale_method": "lanczos",
+      "megapixels": 1.0,
+      "resolution_steps": 16
+    },
+    "class_type": "ImageScaleToTotalPixels",
+    "_meta": { "title": "按像素总量缩放控制图", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "get_size": {
+    "inputs": { "image": ["scale", 0] },
+    "class_type": "GetImageSize",
+    "_meta": { "title": "获取控制图尺寸", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "latent": {
+    "inputs": {
+      "width": ["get_size", 0],
+      "height": ["get_size", 1],
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": { "title": "空Latent", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "positive": {
+    "inputs": {
+      "clip": ["18:2", 0],
+      "text": "写实摄影，自然光影，高质量细节"
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": { "title": "正向提示词", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "negative": {
+    "inputs": {
+      "clip": ["18:2", 0],
+      "text": "低质量，模糊，畸形，水印，文字"
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": { "title": "负向提示词", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "control": {
+    "inputs": {
+      "positive": ["positive", 0],
+      "negative": ["negative", 0],
+      "vae": ["18:3", 0],
+      "depth_map": ["scale", 0],
+      "strength": 1.0,
+      "start_percent": 0.0,
+      "end_percent": 1.0
+    },
+    "class_type": "MOSSImageControl",
+    "_meta": { "title": "MOSS 色彩/深度控制", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "18:7": {
+    "inputs": {
+      "seed": 166322442139145,
+      "steps": 25,
+      "cfg": 2.5,
+      "sampler_name": "er_sde",
+      "scheduler": "simple",
+      "denoise": 1.0,
+      "model": ["lora_control", 0],
+      "positive": ["control", 0],
+      "negative": ["control", 1],
+      "latent_image": ["latent", 0]
+    },
+    "class_type": "KSampler",
+    "_meta": { "title": "K采样器", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "18:8": {
+    "inputs": {
+      "samples": ["18:7", 0],
+      "vae": ["18:3", 0]
+    },
+    "class_type": "VAEDecode",
+    "_meta": { "title": "VAE解码", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  },
+  "9": {
+    "inputs": {
+      "filename_prefix": "moss_edge_control",
+      "images": ["18:8", 0]
+    },
+    "class_type": "SaveImage",
+    "_meta": { "title": "保存图像", "cnr_id": "comfy-core", "ver": "0.49.3" }
+  }
+}

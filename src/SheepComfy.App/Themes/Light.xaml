@@ -1,0 +1,74 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- 浅色主题：奶白 / 羊毛白系；纯白已全部替换为奶白，避免刺眼 -->
+    <SolidColorBrush x:Key="AppBackground" Color="#F3F0E9"/>
+    <SolidColorBrush x:Key="TitleBarBackground" Color="#FAF8F2"/>
+    <SolidColorBrush x:Key="NavBackground" Color="#EDE9E0"/>
+    <SolidColorBrush x:Key="PanelBackground" Color="#FAF8F1"/>
+    <SolidColorBrush x:Key="PanelBackgroundAlt" Color="#F2EEE5"/>
+    <SolidColorBrush x:Key="CardBackground" Color="#FCFAF4"/>
+    <SolidColorBrush x:Key="InputBackground" Color="#F5F1E8"/>
+    <SolidColorBrush x:Key="HoverBackground" Color="#E8E3D8"/>
+    <SolidColorBrush x:Key="SelectedBackground" Color="#E2DDD1"/>
+    <SolidColorBrush x:Key="PreviewStage" Color="#EBE7DD"/>
+
+    <!-- 文字：整体加深，保证小字号也清晰可读 -->
+    <SolidColorBrush x:Key="TextPrimary" Color="#1C1A17"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#4A463E"/>
+    <SolidColorBrush x:Key="TextTertiary" Color="#6C665C"/>
+    <SolidColorBrush x:Key="TextOnAccent" Color="#FFFFFF"/>
+
+    <!-- 强调色沿用中性暖灰，语义色做极低饱和处理，保持奶白灰调 -->
+    <SolidColorBrush x:Key="Accent" Color="#574F45"/>
+    <SolidColorBrush x:Key="AccentHover" Color="#433C34"/>
+    <SolidColorBrush x:Key="AccentSoft" Color="#E9E3D8"/>
+    <SolidColorBrush x:Key="Success" Color="#6E8E6E"/>
+    <SolidColorBrush x:Key="SuccessSoft" Color="#E1EEE2"/>
+    <SolidColorBrush x:Key="Warning" Color="#A98F58"/>
+    <SolidColorBrush x:Key="Error" Color="#B2544C"/>
+
+    <SolidColorBrush x:Key="BorderBrush" Color="#DFDACE"/>
+    <SolidColorBrush x:Key="BorderSoft" Color="#EBE6DB"/>
+    <SolidColorBrush x:Key="Divider" Color="#E3DED2"/>
+    <SolidColorBrush x:Key="TrackBackground" Color="#E0DBD0"/>
+    <SolidColorBrush x:Key="ScrollThumb" Color="#C9C3B7"/>
+    <SolidColorBrush x:Key="ScrollThumbHover" Color="#A9A296"/>
+
+    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#665D52" Offset="0"/>
+        <GradientStop Color="#463F37" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AccentGradientHover" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#786D60" Offset="0"/>
+        <GradientStop Color="#574F45" Offset="1"/>
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="ShadowBrush" Color="#6B655C" Opacity="0.14"/>
+    <SolidColorBrush x:Key="OverlayBrush" Color="#2C2A26" Opacity="0.55"/>
+
+    <!-- 标题栏后端状态胶囊：奶白瓷器质感 + 暖棕描边，品牌红仅用于小面积状态点 -->
+    <LinearGradientBrush x:Key="StatusPillBackground" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFDF8" Offset="0"/>
+        <GradientStop Color="#F3EBDE" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="StatusPillBackgroundHover" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FFFBF4" Offset="0"/>
+        <GradientStop Color="#EFE3D2" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="StatusPillBorder" Color="#E6D8C5"/>
+    <SolidColorBrush x:Key="StatusPillBorderHover" Color="#CDB89F"/>
+    <SolidColorBrush x:Key="StatusPillText" Color="#463B31"/>
+    <SolidColorBrush x:Key="StatusPillIconBackground" Color="#FAE5DF"/>
+    <SolidColorBrush x:Key="StatusPillWarnIconBackground" Color="#F5EAD3"/>
+
+    <!-- 图库图片悬停说明遮罩：浅色主题使用从底向上的奶白渐变 + 深色文字 -->
+    <LinearGradientBrush x:Key="ImageHoverScrim" StartPoint="0,1" EndPoint="0,0">
+        <GradientStop Color="#F2FAF8F1" Offset="0"/>
+        <GradientStop Color="#B8FAF8F1" Offset="0.38"/>
+        <GradientStop Color="#38FAF8F1" Offset="0.72"/>
+        <GradientStop Color="#00FAF8F1" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="ImageHoverTextPrimary" Color="#1C1A17"/>
+    <SolidColorBrush x:Key="ImageHoverTextSecondary" Color="#4A463E"/>
+</ResourceDictionary>

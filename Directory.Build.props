@@ -1,0 +1,19 @@
+<Project>
+  <!--
+    VS Code 的 C# Dev Kit（11.x，要求 .NET SDK >= 10.0.400）会通过环境变量向集成终端注入：
+      CustomAfterMicrosoftCommonTargets / CustomAfterMicrosoftCommonCrossTargetingTargets
+        = ...\ms-dotnettools.csdevkit-*\dist\msbuild\Microsoft.NET.ProjectData.targets
+    该 targets 中的任务程序集 Microsoft.NET.ProjectData.Tasks.dll 是针对 .NET 10 编译的。
+    当本机只有 .NET 8 SDK（MSBuild 运行在 .NET 8 上）时，加载它会报 MSB4062：
+      Could not load file or assembly 'System.Runtime, Version=10.0.0.0'
+    因此在使用低于 10.0.400 的 SDK 构建时，忽略 Dev Kit 注入的这两个属性。
+    安装 .NET 10 SDK（>= 10.0.400）后条件不再成立，Dev Kit 的注入会正常生效。
+  -->
+  <PropertyGroup>
+    <_SheepSdkVersion>$([System.IO.Path]::GetFileName('$(MSBuildToolsPath.TrimEnd('\'))'))</_SheepSdkVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(_SheepSdkVersion)' != '' and $([MSBuild]::VersionLessThan('$(_SheepSdkVersion)', '10.0.400')) and $(CustomAfterMicrosoftCommonTargets.Contains('ProjectData.targets'))">
+    <CustomAfterMicrosoftCommonTargets></CustomAfterMicrosoftCommonTargets>
+    <CustomAfterMicrosoftCommonCrossTargetingTargets></CustomAfterMicrosoftCommonCrossTargetingTargets>
+  </PropertyGroup>
+</Project>

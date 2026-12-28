@@ -1,0 +1,186 @@
+{
+  "load_image": {
+    "inputs": {
+      "image": "inpaint_input.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "加载图像",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "load_mask": {
+    "inputs": {
+      "image": "inpaint_mask.png",
+      "channel": "red"
+    },
+    "class_type": "LoadImageMask",
+    "_meta": {
+      "title": "加载遮罩",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "clip_loader": {
+    "inputs": {
+      "clip_name": "qwen_3_4b_fp8_mixed_Zimage.safetensors",
+      "type": "lumina2",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "加载CLIP",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "positive": {
+    "inputs": {
+      "text": "",
+      "clip": [
+        "clip_loader",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": {
+      "title": "修复提示词",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "negative_zero": {
+    "inputs": {
+      "conditioning": [
+        "positive",
+        0
+      ]
+    },
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "负面条件归零",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "vae_loader": {
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "加载VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "unet_loader": {
+    "inputs": {
+      "unet_name": "z-image-tubro-int8Convrot\\z_image_turbo_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "UNet加载器",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "inpaint_cond": {
+    "inputs": {
+      "positive": [
+        "positive",
+        0
+      ],
+      "negative": [
+        "negative_zero",
+        0
+      ],
+      "vae": [
+        "vae_loader",
+        0
+      ],
+      "pixels": [
+        "load_image",
+        0
+      ],
+      "mask": [
+        "load_mask",
+        0
+      ],
+      "noise_mask": true
+    },
+    "class_type": "InpaintModelConditioning",
+    "_meta": {
+      "title": "局部重绘条件",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "18:7": {
+    "inputs": {
+      "seed": 0,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.7,
+      "model": [
+        "unet_loader",
+        0
+      ],
+      "positive": [
+        "inpaint_cond",
+        0
+      ],
+      "negative": [
+        "inpaint_cond",
+        1
+      ],
+      "latent_image": [
+        "inpaint_cond",
+        2
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "K采样器",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "vae_decode": {
+    "inputs": {
+      "samples": [
+        "18:7",
+        0
+      ],
+      "vae": [
+        "vae_loader",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE解码",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  },
+  "save": {
+    "inputs": {
+      "filename_prefix": "moss_inpaint",
+      "images": [
+        "vae_decode",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "保存图像",
+      "cnr_id": "comfy-core",
+      "ver": "0.49.3"
+    }
+  }
+}

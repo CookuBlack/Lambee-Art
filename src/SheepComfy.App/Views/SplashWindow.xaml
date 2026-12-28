@@ -1,0 +1,246 @@
+<Window x:Class="SheepComfy.App.Views.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lambee Art"
+        Width="1320" Height="820"
+        WindowStyle="None" ResizeMode="NoResize"
+        Background="{DynamicResource AppBackground}"
+        ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="Grayscale"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        Loaded="Window_Loaded">
+
+    <!-- 窗口本体保持主窗口尺寸放在最终位置（避免逐帧改 HWND 造成画面撕裂），
+         开场阶段用圆角窗口区域只露出居中的动画卡片，看起来就是一个动画大小的小窗；
+         动画结束后由窗口区域逐渐外扩到整窗，同时卡片平移放大到首页主视觉位置。 -->
+    <Grid x:Name="RootGrid" Background="{DynamicResource AppBackground}" ClipToBounds="True">
+        <Border x:Name="HeroCard"
+                Width="1040" Height="448"
+                HorizontalAlignment="Left" VerticalAlignment="Top"
+                CornerRadius="22"
+                Background="{DynamicResource InputBackground}"
+                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1"/>
+                    <TranslateTransform x:Name="CardMove" X="0" Y="0"/>
+                </TransformGroup>
+            </Border.RenderTransform>
+            <Grid x:Name="CardClip" SizeChanged="CardClip_SizeChanged">
+                <!-- 最终画面：首页主视觉（高清图）。开场动画播完后正好以它收束 -->
+                <Image x:Name="HeroImage" Source="{StaticResource StartupHero}"
+                       Stretch="UniformToFill" Opacity="1"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       RenderTransformOrigin="0.5,0.5">
+                    <Image.RenderTransform>
+                        <ScaleTransform x:Name="HeroScale" ScaleX="1.10" ScaleY="1.10"/>
+                    </Image.RenderTransform>
+                </Image>
+
+                <!-- 转场柔光：在品牌开场淡出、主视觉浮现时轻轻绽放一下 -->
+                <Ellipse x:Name="CrossBloom" Width="680" Height="680"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#D9FFF8E6" Offset="0"/>
+                            <GradientStop Color="#66FFE6BA" Offset="0.45"/>
+                            <GradientStop Color="#00FFE6BA" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                    <Ellipse.RenderTransform>
+                        <ScaleTransform x:Name="BloomScale" ScaleX="0.4" ScaleY="0.4"/>
+                    </Ellipse.RenderTransform>
+                </Ellipse>
+
+                <!-- 主视觉落定前滑过的一束柔光 -->
+                <Border x:Name="Sheen" Width="190" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                        Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#00FFFFFF" Offset="0"/>
+                            <GradientStop Color="#66FFFFFF" Offset="0.5"/>
+                            <GradientStop Color="#00FFFFFF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.RenderTransform>
+                        <TransformGroup>
+                            <SkewTransform AngleX="-16"/>
+                            <TranslateTransform x:Name="SheenMove" X="-320"/>
+                        </TransformGroup>
+                    </Border.RenderTransform>
+                </Border>
+
+                <!-- 开场品牌舞台：暖色画布 + 小羊徽章轻弹登场 + 标题依次浮现 -->
+                <Border x:Name="BrandScene" ClipToBounds="True" RenderTransformOrigin="0.5,0.5">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#FFFCF7" Offset="0"/>
+                            <GradientStop Color="#FFF4E7" Offset="0.55"/>
+                            <GradientStop Color="#FFEADB" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="BrandSceneScale" ScaleX="1" ScaleY="1"/>
+                    </Border.RenderTransform>
+
+                    <Grid>
+                    <!-- 呼应主视觉油画配色的柔和色晕，缓慢漂浮 -->
+                    <Ellipse Width="420" Height="420" HorizontalAlignment="Left" VerticalAlignment="Top"
+                             Margin="-150,-170,0,0" IsHitTestVisible="False">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#B8FFD45C" Offset="0"/>
+                                <GradientStop Color="#40FFD45C" Offset="0.55"/>
+                                <GradientStop Color="#00FFD45C" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                        <Ellipse.RenderTransform>
+                            <TranslateTransform x:Name="BlobAmberMove"/>
+                        </Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Ellipse Width="440" Height="440" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                             Margin="0,0,-150,-190" IsHitTestVisible="False">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#80A9D9FF" Offset="0"/>
+                                <GradientStop Color="#26A9D9FF" Offset="0.55"/>
+                                <GradientStop Color="#00A9D9FF" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                        <Ellipse.RenderTransform>
+                            <TranslateTransform x:Name="BlobBlueMove"/>
+                        </Ellipse.RenderTransform>
+                    </Ellipse>
+                    <Ellipse Width="280" Height="280" HorizontalAlignment="Right" VerticalAlignment="Top"
+                             Margin="0,6,-80,0" IsHitTestVisible="False">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#66FF9B7A" Offset="0"/>
+                                <GradientStop Color="#1FFF9B7A" Offset="0.55"/>
+                                <GradientStop Color="#00FF9B7A" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                        <Ellipse.RenderTransform>
+                            <TranslateTransform x:Name="BlobCoralMove"/>
+                        </Ellipse.RenderTransform>
+                    </Ellipse>
+
+                    <!-- 环绕小羊的几颗小星芒 -->
+                    <Grid x:Name="BrandCenterGroup" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="BrandCenterScale" ScaleX="1" ScaleY="1"/>
+                        </Grid.RenderTransform>
+                    <Canvas Width="620" Height="230" HorizontalAlignment="Center" VerticalAlignment="Top"
+                            Margin="0,52,0,0" IsHitTestVisible="False">
+                        <Path x:Name="Sparkle1" Data="M 8,0 L 10.2,5.8 L 16,8 L 10.2,10.2 L 8,16 L 5.8,10.2 L 0,8 L 5.8,5.8 Z"
+                              Fill="#F2B33D" Canvas.Left="182" Canvas.Top="50" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                            <Path.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="Sparkle1Scale"/>
+                                    <RotateTransform x:Name="Sparkle1Rotate"/>
+                                </TransformGroup>
+                            </Path.RenderTransform>
+                        </Path>
+                        <Path x:Name="Sparkle2" Data="M 8,0 L 10.2,5.8 L 16,8 L 10.2,10.2 L 8,16 L 5.8,10.2 L 0,8 L 5.8,5.8 Z"
+                              Fill="#EE7B63" Canvas.Left="432" Canvas.Top="40" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                            <Path.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="Sparkle2Scale"/>
+                                    <RotateTransform x:Name="Sparkle2Rotate"/>
+                                </TransformGroup>
+                            </Path.RenderTransform>
+                        </Path>
+                        <Path x:Name="Sparkle3" Data="M 8,0 L 10.2,5.8 L 16,8 L 10.2,10.2 L 8,16 L 5.8,10.2 L 0,8 L 5.8,5.8 Z"
+                              Fill="#6FB4E8" Canvas.Left="152" Canvas.Top="152" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                            <Path.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="Sparkle3Scale"/>
+                                    <RotateTransform x:Name="Sparkle3Rotate"/>
+                                </TransformGroup>
+                            </Path.RenderTransform>
+                        </Path>
+                        <Path x:Name="Sparkle4" Data="M 8,0 L 10.2,5.8 L 16,8 L 10.2,10.2 L 8,16 L 5.8,10.2 L 0,8 L 5.8,5.8 Z"
+                              Fill="#F2B33D" Canvas.Left="462" Canvas.Top="158" RenderTransformOrigin="0.5,0.5" Opacity="0">
+                            <Path.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="Sparkle4Scale"/>
+                                    <RotateTransform x:Name="Sparkle4Rotate"/>
+                                </TransformGroup>
+                            </Path.RenderTransform>
+                        </Path>
+                    </Canvas>
+
+                    <!-- 品牌主视觉：小羊徽章 + 名称 + 中英文副标题 -->
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-4,0,0">
+                        <Grid Width="150" Height="150" HorizontalAlignment="Center">
+                            <Ellipse x:Name="LogoHalo" Width="148" Height="148" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                     Opacity="0.62" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.Fill>
+                                    <RadialGradientBrush>
+                                        <GradientStop Color="#70FFB36B" Offset="0"/>
+                                        <GradientStop Color="#2EFF8A65" Offset="0.58"/>
+                                        <GradientStop Color="#00FF8A65" Offset="1"/>
+                                    </RadialGradientBrush>
+                                </Ellipse.Fill>
+                                <Ellipse.RenderTransform>
+                                    <ScaleTransform x:Name="HaloScale" ScaleX="1" ScaleY="1"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Grid x:Name="LogoBadge" Width="104" Height="104" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  RenderTransformOrigin="0.5,0.5">
+                                <Grid.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform x:Name="LogoScale" ScaleX="1" ScaleY="1"/>
+                                        <RotateTransform x:Name="LogoRotate"/>
+                                        <TranslateTransform x:Name="LogoMove"/>
+                                    </TransformGroup>
+                                </Grid.RenderTransform>
+                                <Image Source="{StaticResource SheepIcon}" Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality">
+                                    <Image.Effect>
+                                        <DropShadowEffect BlurRadius="26" ShadowDepth="7" Direction="270"
+                                                          Opacity="0.22" Color="#3A2318"/>
+                                    </Image.Effect>
+                                </Image>
+                            </Grid>
+                        </Grid>
+
+                        <TextBlock x:Name="BrandTitle" Text="Lambee Art" FontSize="42" FontWeight="Bold"
+                                   Foreground="#2A211D" HorizontalAlignment="Center" Margin="0,4,0,0" Opacity="0">
+                            <TextBlock.RenderTransform>
+                                <TranslateTransform x:Name="BrandTitleMove"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                        <TextBlock x:Name="BrandSubtitle" Text="羊仔本地 AI 创作台" FontSize="15"
+                                   Foreground="#6E5C52" HorizontalAlignment="Center" Margin="0,6,0,0" Opacity="0">
+                            <TextBlock.RenderTransform>
+                                <TranslateTransform x:Name="BrandSubtitleMove"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                        <TextBlock x:Name="BrandEnglish" Text="LOCAL AI CREATIVE STUDIO" FontSize="10.5"
+                                   FontWeight="SemiBold" Foreground="#B29A86" HorizontalAlignment="Center"
+                                   Margin="0,7,0,0" Opacity="0">
+                            <TextBlock.RenderTransform>
+                                <TranslateTransform x:Name="BrandEnglishMove"/>
+                            </TextBlock.RenderTransform>
+                        </TextBlock>
+                    </StackPanel>
+                    </Grid>
+
+                    <!-- 开场进度线 -->
+                    <Border Width="220" Height="3" CornerRadius="1.5" Background="#262A211D"
+                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,24" ClipToBounds="True">
+                        <Border x:Name="ProgressFill" Width="0" Height="3" CornerRadius="1.5"
+                                Background="#E85A44" HorizontalAlignment="Left"/>
+                    </Border>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

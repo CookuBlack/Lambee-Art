@@ -1,0 +1,125 @@
+<UserControl x:Class="SheepComfy.Plugin.Moss.ModelSelectionPanel"
+             x:Name="Root"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <!-- 折叠 / 展开用的小箭头按钮：展开时箭头旋转朝上 -->
+        <Style x:Key="CollapseToggleButton" TargetType="ToggleButton">
+            <Setter Property="Width" Value="26"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                       Foreground="{DynamicResource TextSecondary}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <!-- 展开状态箭头朝上（点击收起），折叠状态朝下（点击展开） -->
+                                        <Setter Property="Text" Value="&#xE70D;"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
+                                                <Setter Property="Text" Value="&#xE70E;"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- 统一的模型选择卡片：折叠后只显示当前模型摘要，展开后选择 UNet / CLIP / VAE -->
+    <Border Background="{DynamicResource InputBackground}" CornerRadius="11"
+            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+            Padding="11,9,11,9" Margin="0,0,0,10">
+        <StackPanel>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{Binding Title, ElementName=Root}" Style="{StaticResource TextLabel}" Margin="2,0,0,6"/>
+                    <!-- 当前模型徽标：折叠后一眼看清选中模型；展开时隐藏，避免与下拉框重复 -->
+                    <Border Background="{DynamicResource AccentSoft}" CornerRadius="8"
+                            Padding="9,5" HorizontalAlignment="Stretch"
+                            ToolTip="{Binding UnetModel}">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsModelsExpanded}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,7,0">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource Success}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding HasUnetModel}" Value="False">
+                                                <Setter Property="Fill" Value="{DynamicResource Warning}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding ModelSummary}" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                </StackPanel>
+                <ToggleButton Grid.Column="1" VerticalAlignment="Center" Margin="6,0,0,0"
+                              Style="{StaticResource CollapseToggleButton}"
+                              IsChecked="{Binding IsModelsExpanded, Mode=TwoWay}"
+                              ToolTip="折叠 / 展开模型选择"
+                              AutomationProperties.Name="折叠或展开模型选择"/>
+            </Grid>
+
+            <!-- 展开的下拉框：与摘要同处一张卡片，顶部细分隔线区隔 -->
+            <StackPanel Margin="0,8,0,0"
+                        Visibility="{Binding IsModelsExpanded, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Border Height="1" Background="{DynamicResource Divider}" Margin="0,0,0,10"/>
+                <!-- 来源：设置中的 models 目录，其次后端选项；目录提示收进悬停说明 -->
+                <TextBlock Text="UNet 模型" Style="{StaticResource TextLabel}"
+                           ToolTipService.InitialShowDelay="150" ToolTipService.ShowDuration="30000"
+                           ToolTip="{Binding ModelDirectoryHint}"/>
+                <ComboBox ItemsSource="{Binding UnetOptions}" SelectedItem="{Binding UnetModel}"
+                          ToolTip="{Binding UnetModel}"
+                          Style="{StaticResource SelectComboBox}" Margin="0,0,0,10"/>
+
+                <TextBlock Text="文本编码器（CLIP）" Style="{StaticResource TextLabel}"/>
+                <ComboBox ItemsSource="{Binding ClipOptions}" SelectedItem="{Binding ClipModel}"
+                          ToolTip="{Binding ClipModel}"
+                          Style="{StaticResource SelectComboBox}" Margin="0,0,0,10"/>
+
+                <TextBlock Text="VAE 模型" Style="{StaticResource TextLabel}"/>
+                <ComboBox ItemsSource="{Binding VaeOptions}" SelectedItem="{Binding VaeModel}"
+                          ToolTip="{Binding VaeModel}"
+                          Style="{StaticResource SelectComboBox}" Margin="0,0,0,2"/>
+
+                <TextBlock x:Name="HintText" Text="{Binding Hint, ElementName=Root}"
+                           Style="{StaticResource TextCaption}" FontSize="10.5"
+                           Foreground="{DynamicResource TextTertiary}" Margin="2,8,0,0"
+                           TextWrapping="Wrap" Visibility="Collapsed"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

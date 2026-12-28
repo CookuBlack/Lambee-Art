@@ -1,0 +1,80 @@
+{
+  "18:1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "z-image-tubro-int8Convrot\\z_image_turbo_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "18:2": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_3_4b_fp8_mixed_Zimage.safetensors",
+      "type": "lumina2"
+    }
+  },
+  "18:3": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    }
+  },
+  "18:4": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": ["18:1", 0],
+      "shift": 3.0
+    }
+  },
+  "pos": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["18:2", 0],
+      "text": "一张高清写实摄影作品，主体清晰，光影自然，细节丰富"
+    }
+  },
+  "neg": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": ["18:2", 0],
+      "text": ""
+    }
+  },
+  "latent": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    }
+  },
+  "18:7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["18:4", 0],
+      "positive": ["pos", 0],
+      "negative": ["neg", 0],
+      "latent_image": ["latent", 0],
+      "seed": 0,
+      "steps": 8,
+      "cfg": 1.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "18:8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["18:7", 0],
+      "vae": ["18:3", 0]
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["18:8", 0],
+      "filename_prefix": "zimage_turbo_t2i"
+    }
+  }
+}

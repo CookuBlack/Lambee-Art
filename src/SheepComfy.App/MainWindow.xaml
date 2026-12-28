@@ -1,0 +1,937 @@
+<Window x:Class="SheepComfy.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        xmlns:views="clr-namespace:SheepComfy.App.Views"
+        xmlns:services="clr-namespace:SheepComfy.App.Services"
+        Title="Lambee Art" Icon="pack://application:,,,/Assets/sheep.ico"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="Grayscale"
+        TextOptions.TextHintingMode="Fixed"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Height="820" Width="1320"
+        MinHeight="600" MinWidth="960"
+        WindowStyle="None"
+        Background="{DynamicResource AppBackground}"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="MainWindow_PreviewKeyDown">
+
+    <!-- WindowChrome：原生边缘缩放 / 最大化，且启用硬件加速（替代 AllowsTransparency 的软件渲染） -->
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                            GlassFrameThickness="0" CornerRadius="0"
+                            UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Window.Resources>
+        <!-- 导航磁贴：图标在上、文字在下。宽度固定 96，高度随窗口高度自适应；
+                             展开态高亮块撑满磁贴高度（不再是 96×40 的扁胶囊），导航栏展开/收起只做位移与宽度过渡 -->
+        <DataTemplate x:Key="NavTileTemplate">
+            <Button Height="{Binding NavTileHeight, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Width="96" Margin="0,1" Padding="0" Cursor="Hand"
+                    HorizontalAlignment="Center"
+                    AutomationProperties.Name="{Binding DisplayName}"
+                    Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <!-- 图标胶囊：折叠态为 36×36 圆角方块；展开态撑满磁贴可用高度并淡入文字 -->
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="14"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Width="36" Height="36" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="TileScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <Path x:Name="Icon" Data="{Binding IconGeometry}"
+                                      Width="17" Height="17" Stretch="Uniform"
+                                      Stroke="{DynamicResource TextSecondary}" StrokeThickness="1.75"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="Label" Text="{Binding DisplayName}"
+                                           FontSize="9" Margin="0,1,0,0" MaxWidth="90"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                           Foreground="{DynamicResource TextSecondary}"
+                                           HorizontalAlignment="Center"
+                                           Visibility="Collapsed" Opacity="0"/>
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <!-- 展开 / 收起：高亮块铺满磁贴高度，文字与图标居中舒展 -->
+                            <DataTrigger Binding="{Binding DataContext.IsNavExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                <Setter TargetName="Bd" Property="Width" Value="96"/>
+                                <Setter TargetName="Bd" Property="Height" Value="Auto"/>
+                                <Setter TargetName="Bd" Property="VerticalAlignment" Value="Stretch"/>
+                                <Setter TargetName="Bd" Property="Margin" Value="0,1"/>
+                                <Setter TargetName="Bd" Property="CornerRadius" Value="15"/>
+                                <Setter TargetName="Label" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Label" Property="Opacity" Value="1"/>
+                                <DataTrigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="Width"
+                                                             From="36" To="96" Duration="0:0:0.30">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <QuinticEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="Label" Storyboard.TargetProperty="Opacity"
+                                                             From="0" To="1" BeginTime="0:0:0.07" Duration="0:0:0.18">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.EnterActions>
+                                <DataTrigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="Width"
+                                                             To="36" Duration="0:0:0.24">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseInOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </DataTrigger.ExitActions>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{DynamicResource HoverBackground}"/>
+                                <Setter TargetName="Label" Property="Foreground"
+                                        Value="{DynamicResource TextPrimary}"/>
+                                <Setter TargetName="Icon" Property="Stroke"
+                                        Value="{DynamicResource TextPrimary}"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleX"
+                                                             To="1.05" Duration="0:0:0.12">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleY"
+                                                             To="1.05" Duration="0:0:0.12">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleX"
+                                                             To="1" Duration="0:0:0.14">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="TileScale" Storyboard.TargetProperty="ScaleY"
+                                                             To="1" Duration="0:0:0.14">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{DynamicResource SelectedBackground}"/>
+                                <Setter TargetName="Icon" Property="Stroke"
+                                        Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Label" Property="Foreground"
+                                        Value="{DynamicResource Accent}"/>
+                                <Setter TargetName="Label" Property="FontWeight"
+                                        Value="SemiBold"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </DataTemplate>
+
+        <!-- 标题栏功能按钮（历史 / 队列）：圆角悬停、激活态高亮、带角标 -->
+        <Style x:Key="TitleActionButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="9" Margin="2,0"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="BtnScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="BtnScale" Storyboard.TargetProperty="ScaleX"
+                                                             To="1.06" Duration="0:0:0.12">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="BtnScale" Storyboard.TargetProperty="ScaleY"
+                                                             To="1.06" Duration="0:0:0.12">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="BtnScale" Storyboard.TargetProperty="ScaleX"
+                                                             To="1" Duration="0:0:0.14"/>
+                                            <DoubleAnimation Storyboard.TargetName="BtnScale" Storyboard.TargetProperty="ScaleY"
+                                                             To="1" Duration="0:0:0.14"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentSoft}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                            </DataTrigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 标题栏后端状态胶囊：瓷器质感渐变底 + 品牌红小徽章，点击进入后端设置 -->
+        <Style x:Key="StatusPillButton" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Height" Value="30"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="Padding" Value="5,0,13,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Background" Value="{DynamicResource StatusPillBackground}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource StatusPillBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource StatusPillText}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="15" Padding="{TemplateBinding Padding}"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="PillScale" ScaleX="1" ScaleY="1"/>
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background"
+                                        Value="{DynamicResource StatusPillBackgroundHover}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush"
+                                        Value="{DynamicResource StatusPillBorderHover}"/>
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="PillScale" Storyboard.TargetProperty="ScaleX"
+                                                             To="1.02" Duration="0:0:0.14">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="PillScale" Storyboard.TargetProperty="ScaleY"
+                                                             To="1.02" Duration="0:0:0.14">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="PillScale" Storyboard.TargetProperty="ScaleX"
+                                                             To="1" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                            <DoubleAnimation Storyboard.TargetName="PillScale" Storyboard.TargetProperty="ScaleY"
+                                                             To="1" Duration="0:0:0.16">
+                                                <DoubleAnimation.EasingFunction>
+                                                    <CubicEase EasingMode="EaseOut"/>
+                                                </DoubleAnimation.EasingFunction>
+                                            </DoubleAnimation>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.78"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="RootBorder" Background="{DynamicResource AppBackground}">
+        <Grid x:Name="RootGrid">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="46"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题栏 -->
+            <Grid x:Name="TitleBar" Grid.Row="0" Background="{DynamicResource TitleBarBackground}"
+                  MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <StackPanel Orientation="Horizontal" Margin="18,0" VerticalAlignment="Center">
+                    <Image Source="{StaticResource SheepIcon}" Width="27" Height="27" Stretch="Uniform"/>
+                    <TextBlock Text="Lambee Art" Margin="10,0,0,0" FontSize="14"
+                               FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
+                               VerticalAlignment="Center"/>
+                    <!-- 指南入口：置于左上角，线性书本图标 + 文字，随时打开分步教学引导 -->
+                    <Button Style="{StaticResource TitleActionButton}" Width="68" Margin="14,0,0,0"
+                            Command="{Binding OpenGuideCommand}"
+                            ToolTip="打开使用指南"
+                            AutomationProperties.Name="指南">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Path Data="{x:Static services:NavIcons.GuideGeometry}" Width="15" Height="15"
+                                  Stretch="Uniform" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                  StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                            <TextBlock Text="指南" FontSize="11.5" FontWeight="SemiBold" Margin="5,0,0,0"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Margin="0,0,10,0">
+                    <!-- 后端状态胶囊：暖调渐变底 + 品牌红呼吸徽章，点击直达后端设置 -->
+                    <Button x:Name="BackendStatusButton"
+                            Style="{StaticResource StatusPillButton}"
+                            Command="{Binding OpenBackendSettingsCommand}"
+                            ToolTip="后端连接状态 · 点击查看设置"
+                            AutomationProperties.Name="{Binding StatusText}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <!-- 就绪：柔红徽章底 + 同色呼吸光环 + 品牌红状态芯 -->
+                            <Grid Width="20" Height="20" VerticalAlignment="Center"
+                                  Visibility="{Binding StatusIsOk, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Ellipse Fill="{DynamicResource StatusPillIconBackground}"
+                                         Stroke="{DynamicResource StatusPillBorder}" StrokeThickness="1"/>
+                                <Ellipse Width="13" Height="13" Fill="{DynamicResource BrandRed}" Opacity="0.20"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Ellipse.Triggers>
+                                        <EventTrigger RoutedEvent="Loaded">
+                                            <BeginStoryboard>
+                                                <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                    <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                     From="0.28" To="0.06" Duration="0:0:2.1">
+                                                        <DoubleAnimation.EasingFunction>
+                                                            <SineEase EasingMode="EaseInOut"/>
+                                                        </DoubleAnimation.EasingFunction>
+                                                    </DoubleAnimation>
+                                                </Storyboard>
+                                            </BeginStoryboard>
+                                        </EventTrigger>
+                                    </Ellipse.Triggers>
+                                </Ellipse>
+                                <Ellipse Width="6.5" Height="6.5" Fill="{DynamicResource BrandRedGradient}"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <!-- 未连接 / 异常：暖金徽章 + 警示芯 -->
+                            <Grid Width="20" Height="20" VerticalAlignment="Center"
+                                  Visibility="{Binding StatusIsOk, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                                <Ellipse Fill="{DynamicResource StatusPillWarnIconBackground}"
+                                         Stroke="{DynamicResource StatusPillBorder}" StrokeThickness="1"/>
+                                <Ellipse Width="6.5" Height="6.5" Fill="{DynamicResource Warning}"
+                                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
+                            <TextBlock Text="{Binding StatusText}" Margin="7,0,0,0" FontSize="11.5"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource StatusPillText}"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+
+                    <!-- 历史入口：本次会话记录浮层 -->
+                    <Button Style="{StaticResource TitleActionButton}" Tag="{Binding IsHistoryPanelOpen}"
+                            Command="{Binding ToggleHistoryPanelCommand}"
+                            ToolTip="本次会话历史（退出后自动清空，图库文件保留）"
+                            AutomationProperties.Name="历史">
+                        <Grid Width="26" Height="24">
+                            <TextBlock Text="&#xE81C;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" MinWidth="14" Height="14"
+                                    CornerRadius="7" Padding="3,0" Margin="0,0,-4,1"
+                                    Background="{DynamicResource Accent}"
+                                    Visibility="{Binding HasSessionHistory, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <TextBlock Text="{Binding SessionHistoryBadgeText}" FontSize="8.5" FontWeight="Bold"
+                                           Foreground="{DynamicResource AppBackground}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </Grid>
+                    </Button>
+
+                    <Border Width="1" Height="16" Background="{DynamicResource Divider}" Margin="4,0,8,0"
+                            VerticalAlignment="Center"/>
+
+                    <!-- 主题切换：深色显示太阳（点一下变亮），浅色显示月亮 -->
+                    <Button Width="34" Height="30" Margin="0,0,8,0"
+                            Style="{StaticResource WindowButtonStyle}"
+                            PreviewMouseLeftButtonDown="ThemeToggle_PreviewMouseLeftButtonDown"
+                            Click="ThemeToggle_Click"
+                            AutomationProperties.Name="切换主题"
+                            ToolTip="切换主题">
+                        <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="14" HorizontalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="&#xE706;"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsDarkTheme}" Value="False">
+                                            <Setter Property="Text" Value="&#xE708;"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Button>
+
+                    <Button Content="&#xE921;" Width="40" Height="30"
+                            Style="{StaticResource WindowButtonStyle}"
+                            Click="Minimize_Click" ToolTip="最小化"/>
+                    <Button x:Name="MaxButton" Content="&#xE922;" Width="40" Height="30"
+                            Style="{StaticResource WindowButtonStyle}"
+                            Click="Maximize_Click" ToolTip="最大化"/>
+                    <Button Content="&#xE8BB;" Width="40" Height="30"
+                            Style="{StaticResource CloseWindowButtonStyle}"
+                            Click="Close_Click" ToolTip="关闭"/>
+                </StackPanel>
+            </Grid>
+
+            <!-- 主体：导航改为覆盖层，展开时只重排导航自身，内容区不跟着抖动 -->
+            <Grid Grid.Row="1">
+                <!-- 内容区：左侧留出折叠态导航宽度；只有固定导航时才让位到 116 -->
+                <Grid x:Name="ContentArea">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Margin" Value="48,0,0,0"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsNavPinned}" Value="True">
+                                    <Setter Property="Margin" Value="116,0,0,0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <ContentControl x:Name="ContentHost" Content="{Binding CurrentView}"/>
+                </Grid>
+
+                <!-- 左侧导航浮层：折叠 48 / 展开 116，悬停时覆盖在内容之上。
+                     NavClip 负责可见区域裁剪与悬停命中；内层 NavPanel 固定 116 宽，
+                     展开/收起只动画外层宽度与内层位移（渲染变换），导航内容不参与重排。 -->
+                <Canvas x:Name="NavClip" Grid.Column="0" Width="48" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                        ClipToBounds="True" Background="{DynamicResource NavBackground}"
+                        MouseEnter="NavPanel_MouseEnter" MouseLeave="NavPanel_MouseLeave"
+                        PreviewMouseLeftButtonDown="NavClip_PreviewMouseLeftButtonDown"
+                        PreviewMouseMove="NavClip_PreviewMouseMove"
+                        PreviewMouseLeftButtonUp="NavClip_PreviewMouseLeftButtonUp"
+                        PreviewMouseWheel="NavPanel_PreviewMouseWheel"
+                        LostMouseCapture="NavClip_LostMouseCapture">
+                    <!-- Canvas 不约束子元素宽度，内层导航保持完整的 116 宽布局，只做整体平移 -->
+                    <Grid x:Name="NavPanel" Canvas.Left="0" Canvas.Top="0" Width="116"
+                          Height="{Binding ActualHeight, ElementName=NavClip}">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="NavSlide" X="-34"/>
+                        </Grid.RenderTransform>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- 置顶区：主页磁贴固定在最上方（去掉旧的小羊头像与重复的“主页”分组标题），固定按钮作为磁贴右上角的精緻角标 -->
+                        <Grid Grid.Row="0" Margin="5,6,5,0">
+                            <ContentControl Content="{Binding HomeNavItem}"
+                                            ContentTemplate="{StaticResource NavTileTemplate}"
+                                            HorizontalAlignment="Center"/>
+                            <Button x:Name="PinButton" Width="20" Height="20"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,10,0"
+                                    Background="Transparent" BorderThickness="0"
+                                    Click="PinButton_Click" ToolTip="固定导航栏"
+                                    AutomationProperties.Name="固定导航栏"
+                                    Visibility="Collapsed" Opacity="0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="PinBd" CornerRadius="10"
+                                                Background="{TemplateBinding Background}"
+                                                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="PinBd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                                                <Setter TargetName="PinBd" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsPressed" Value="True">
+                                                <Setter TargetName="PinBd" Property="Opacity" Value="0.78"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <TextBlock x:Name="PinGlyph" Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="9.5"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                           RenderTransformOrigin="0.5,0.5">
+                                    <TextBlock.RenderTransform>
+                                        <RotateTransform x:Name="PinRotate" Angle="0"/>
+                                    </TextBlock.RenderTransform>
+                                </TextBlock>
+                            </Button>
+                        </Grid>
+
+                        <!-- 导航项：分组标题独占一行，组内磁贴纵向排列；不提供滚动，所有内容按窗口高度自适应完整呈现 -->
+                        <Border Grid.Row="1" Margin="5,2,5,0" Background="Transparent" ClipToBounds="True">
+                            <ItemsControl ItemsSource="{Binding NavGroups}" VerticalAlignment="Top">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,1">
+                                            <!-- 分组分隔：两端渐隐的细线 + 中心短强调条，折叠时淡出但保留占位，避免展开跳动 -->
+                                            <Grid Height="10" Margin="6,4,6,0"
+                                                  Visibility="{Binding ShowDivider, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                <Grid.Style>
+                                                    <Style TargetType="Grid">
+                                                        <Setter Property="Opacity" Value="0"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding DataContext.IsNavExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                                <DataTrigger.EnterActions>
+                                                                    <BeginStoryboard>
+                                                                        <Storyboard>
+                                                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0.95"
+                                                                                             Duration="0:0:0.18">
+                                                                                <DoubleAnimation.EasingFunction>
+                                                                                    <CubicEase EasingMode="EaseOut"/>
+                                                                                </DoubleAnimation.EasingFunction>
+                                                                            </DoubleAnimation>
+                                                                        </Storyboard>
+                                                                    </BeginStoryboard>
+                                                                </DataTrigger.EnterActions>
+                                                                <DataTrigger.ExitActions>
+                                                                    <BeginStoryboard>
+                                                                        <Storyboard>
+                                                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0"
+                                                                                             Duration="0:0:0.08"/>
+                                                                        </Storyboard>
+                                                                    </BeginStoryboard>
+                                                                </DataTrigger.ExitActions>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Grid.Style>
+                                                <Border Height="1" VerticalAlignment="Center"
+                                                        Background="{DynamicResource ScrollThumb}">
+                                                    <Border.OpacityMask>
+                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                            <GradientStop Color="Transparent" Offset="0"/>
+                                                            <GradientStop Color="Black" Offset="0.24"/>
+                                                            <GradientStop Color="Black" Offset="0.76"/>
+                                                            <GradientStop Color="Transparent" Offset="1"/>
+                                                        </LinearGradientBrush>
+                                                    </Border.OpacityMask>
+                                                </Border>
+                                                <Border Width="14" Height="2" CornerRadius="1"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                        Background="{DynamicResource Accent}" Opacity="0.72"/>
+                                            </Grid>
+                                            <!-- 分组标题：更大、更清晰，使用次级文字色 + 半粗体，与普通标签形成层次；折叠时只淡出，不改变布局 -->
+                                            <TextBlock Text="{Binding Title}" Margin="0,3,0,3"
+                                                       FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextSecondary}"
+                                                       HorizontalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Opacity" Value="0"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding DataContext.IsNavExpanded, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                                                                <DataTrigger.EnterActions>
+                                                                    <BeginStoryboard>
+                                                                        <Storyboard>
+                                                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1"
+                                                                                             Duration="0:0:0.18">
+                                                                                <DoubleAnimation.EasingFunction>
+                                                                                    <CubicEase EasingMode="EaseOut"/>
+                                                                                </DoubleAnimation.EasingFunction>
+                                                                            </DoubleAnimation>
+                                                                        </Storyboard>
+                                                                    </BeginStoryboard>
+                                                                </DataTrigger.EnterActions>
+                                                                <DataTrigger.ExitActions>
+                                                                    <BeginStoryboard>
+                                                                        <Storyboard>
+                                                                            <DoubleAnimation Storyboard.TargetProperty="Opacity" To="0"
+                                                                                             Duration="0:0:0.08"/>
+                                                                        </Storyboard>
+                                                                    </BeginStoryboard>
+                                                                </DataTrigger.ExitActions>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <!-- 组内磁贴 -->
+                                            <ItemsControl ItemsSource="{Binding Items}"
+                                                          ItemTemplate="{StaticResource NavTileTemplate}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+
+                        <!-- 底部固定区：设置磁贴 + 品牌字样 -->
+                        <StackPanel Grid.Row="2" Margin="5,0,5,0">
+                            <!-- 与分组标题统一的分隔样式：两端渐隐细线 + 中心强调短条，替代旧版平直灰线 -->
+                            <Grid Height="12" Margin="6,2,6,2">
+                                <Border Height="1" VerticalAlignment="Center" Background="{DynamicResource ScrollThumb}">
+                                    <Border.OpacityMask>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="Transparent" Offset="0"/>
+                                            <GradientStop Color="Black" Offset="0.24"/>
+                                            <GradientStop Color="Black" Offset="0.76"/>
+                                            <GradientStop Color="Transparent" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.OpacityMask>
+                                </Border>
+                                <Border Width="14" Height="2" CornerRadius="1" HorizontalAlignment="Center"
+                                        VerticalAlignment="Center" Background="{DynamicResource Accent}" Opacity="0.72"/>
+                            </Grid>
+                            <ItemsControl ItemsSource="{Binding BottomNavItems}"
+                                          ItemTemplate="{StaticResource NavTileTemplate}"/>
+                            <TextBlock Text="Lambee Art" Margin="0,2,0,4"
+                                       FontSize="9.5" Foreground="{DynamicResource TextTertiary}"
+                                       HorizontalAlignment="Center" Opacity="0.7"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- 右侧分隔线：跟随导航可见区域边缘 -->
+                    <Border Canvas.Right="0" Canvas.Top="0" Width="1"
+                            Height="{Binding ActualHeight, ElementName=NavClip}"
+                            Background="{DynamicResource BorderSoft}" IsHitTestVisible="False"/>
+                </Canvas>
+
+                <!-- 生成队列竖向悬浮条：悬浮条模式下队列有任务时贴在右侧中部，点击展开完整队列面板 -->
+                <Button x:Name="QueueRailButton" Panel.ZIndex="35" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Margin="0,0,0,0" FocusVisualStyle="{x:Null}"
+                        Command="{Binding ToggleQueuePanelCommand}"
+                        AutomationProperties.Name="队列悬浮条"
+                        ToolTip="生成队列 · 点击展开详情">
+                    <Button.Style>
+                        <Style TargetType="Button">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Setter Property="Cursor" Value="Hand"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Queue.FloatingBarVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsQueuePanelOpen}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd" Width="46" Padding="0,11,0,10" CornerRadius="15,0,0,15"
+                                    Background="{DynamicResource PanelBackgroundAlt}"
+                                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,1,0,1"
+                                    RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform>
+                                    <ScaleTransform x:Name="BdScale" ScaleX="1" ScaleY="1"/>
+                                </Border.RenderTransform>
+                                <Border.Effect>
+                                    <DropShadowEffect BlurRadius="18" ShadowDepth="4" Direction="270" Opacity="0.24" Color="#000000"/>
+                                </Border.Effect>
+                                <StackPanel HorizontalAlignment="Center">
+                                    <Border Width="32" Height="32" CornerRadius="16"
+                                            Background="{DynamicResource AccentSoft}">
+                                        <Grid>
+                                            <TextBlock Text="&#xE8FD;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                       Foreground="{DynamicResource Accent}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <Ellipse Width="8" Height="8" Fill="{DynamicResource Success}"
+                                                     HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,-1,0"
+                                                     Visibility="{Binding Queue.HasRunning, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                <Ellipse.Triggers>
+                                                    <EventTrigger RoutedEvent="Loaded">
+                                                        <BeginStoryboard>
+                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                                 From="1" To="0.25" Duration="0:0:0.9"/>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </EventTrigger>
+                                                </Ellipse.Triggers>
+                                            </Ellipse>
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock Text="{Binding Queue.FloatingPrimaryText}" FontSize="10.5" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"
+                                               Margin="0,7,0,0"/>
+                                    <TextBlock Text="{Binding Queue.FloatingSecondaryText}" FontSize="8.5"
+                                               Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center"
+                                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="44"/>
+                                    <Border CornerRadius="8" Background="{DynamicResource BrandRed}" Padding="6,1"
+                                            Margin="0,6,0,0" HorizontalAlignment="Center"
+                                            Visibility="{Binding Queue.HasActive, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock Text="{Binding Queue.ActiveBadgeText}" FontSize="9" FontWeight="Bold"
+                                                   Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="队列" FontSize="10" Foreground="{DynamicResource TextSecondary}"
+                                               HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                    <Trigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="BdScale" Storyboard.TargetProperty="ScaleX"
+                                                                 To="1.05" Duration="0:0:0.14">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <CubicEase EasingMode="EaseOut"/>
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                                <DoubleAnimation Storyboard.TargetName="BdScale" Storyboard.TargetProperty="ScaleY"
+                                                                 To="1.05" Duration="0:0:0.14">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <CubicEase EasingMode="EaseOut"/>
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.EnterActions>
+                                    <Trigger.ExitActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetName="BdScale" Storyboard.TargetProperty="ScaleX"
+                                                                 To="1" Duration="0:0:0.16"/>
+                                                <DoubleAnimation Storyboard.TargetName="BdScale" Storyboard.TargetProperty="ScaleY"
+                                                                 To="1" Duration="0:0:0.16"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </Trigger.ExitActions>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+
+                            </Grid>
+
+            <!-- 标题栏下拉浮层：历史（本次会话）与队列（全局生成队列） -->
+            <Grid Grid.Row="1" Panel.ZIndex="40"
+                  Visibility="{Binding IsAnyPanelOpen, Converter={StaticResource BoolToVisibilityConverter}}">
+                <!-- 半透明点击层：点空白处收起 -->
+                <Border Background="#01000000" MouseLeftButtonDown="PanelBackdrop_MouseLeftButtonDown"/>
+
+                <!-- 历史浮层 -->
+                <Border Width="440" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Margin="0,6,14,0" MaxHeight="600" CornerRadius="16"
+                        Background="{DynamicResource PanelBackgroundAlt}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Setter Property="Opacity" Value="0"/>
+                            <Setter Property="RenderTransform">
+                                <Setter.Value>
+                                    <TranslateTransform Y="-8"/>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsHistoryPanelOpen}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)"
+                                                                 To="0" Duration="0:0:0.2">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <CubicEase EasingMode="EaseOut"/>
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.22" Color="#000000"/>
+                    </Border.Effect>
+                    <views:HistoryView DataContext="{Binding History}"/>
+                </Border>
+
+                <!-- 队列抽屉：从右侧中部的队列按钮原位向左展开，右侧保留一体化把手，点击即可收起 -->
+                <Border Width="380" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Margin="0" MinHeight="480" MaxHeight="660" CornerRadius="18,0,0,18"
+                        Background="{DynamicResource PanelBackgroundAlt}"
+                        BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,1,0,1">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Setter Property="Opacity" Value="0"/>
+                            <Setter Property="RenderTransform">
+                                <Setter.Value>
+                                    <TranslateTransform X="44"/>
+                                </Setter.Value>
+                            </Setter>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsQueuePanelOpen}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <DataTrigger.EnterActions>
+                                        <BeginStoryboard>
+                                            <Storyboard>
+                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.18"/>
+                                                <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                                 To="0" Duration="0:0:0.24">
+                                                    <DoubleAnimation.EasingFunction>
+                                                        <CubicEase EasingMode="EaseOut"/>
+                                                    </DoubleAnimation.EasingFunction>
+                                                </DoubleAnimation>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </DataTrigger.EnterActions>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.30" Color="#000000"/>
+                    </Border.Effect>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="46"/>
+                        </Grid.ColumnDefinitions>
+
+                        <views:QueueView Grid.Column="0" DataContext="{Binding Queue}"/>
+
+                        <!-- 右侧一体化把手：与关闭态的侧边队列按钮同宽、同垂直位置 -->
+                        <Button Grid.Column="1" FocusVisualStyle="{x:Null}" Cursor="Hand"
+                                Command="{Binding ToggleQueuePanelCommand}"
+                                AutomationProperties.Name="收起任务队列" ToolTip="点击收起队列">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="RailBd" Background="Transparent"
+                                            BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1,0,0,0">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="RailBd" Property="Background" Value="{DynamicResource HoverBackground}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter TargetName="RailBd" Property="Opacity" Value="0.82"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Border Width="32" Height="32" CornerRadius="16" Background="{DynamicResource BrandRed}">
+                                    <Grid>
+                                        <TextBlock Text="&#xE8FD;" FontFamily="Segoe MDL2 Assets" FontSize="13"
+                                                   Foreground="#FFFFFF"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Ellipse Width="8" Height="8" Fill="{DynamicResource Success}"
+                                                 HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,0,-1,0"
+                                                 Visibility="{Binding Queue.HasRunning, Converter={StaticResource BoolToVisibilityConverter}}">
+                                            <Ellipse.Triggers>
+                                                <EventTrigger RoutedEvent="Loaded">
+                                                    <BeginStoryboard>
+                                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                            <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                             From="1" To="0.25" Duration="0:0:0.9"/>
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </EventTrigger>
+                                            </Ellipse.Triggers>
+                                        </Ellipse>
+                                    </Grid>
+                                </Border>
+                                <TextBlock Text="{Binding Queue.FloatingPrimaryText}" FontSize="10.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"
+                                           Margin="0,7,0,0"/>
+                                <TextBlock Text="{Binding Queue.FloatingSecondaryText}" FontSize="8.5"
+                                           Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center"
+                                           Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="44"/>
+                                <Border CornerRadius="8" Background="{DynamicResource BrandRed}" Padding="6,1"
+                                        Margin="0,6,0,0" HorizontalAlignment="Center"
+                                        Visibility="{Binding Queue.HasActive, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock Text="{Binding Queue.ActiveBadgeText}" FontSize="9" FontWeight="Bold"
+                                               Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,9,0,0">
+                                    <TextBlock Text="收起" FontSize="10" Foreground="{DynamicResource TextSecondary}"/>
+                                    <TextBlock Text="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="7"
+                                               Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+                                               Margin="2,0,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 使用指南：标题栏「指南」按钮或首次启动时显示的模态引导层 -->
+            <Grid Grid.RowSpan="2" Panel.ZIndex="60" DataContext="{Binding Guide}"
+                  Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibilityConverter}}">
+                <views:GuideOverlay/>
+            </Grid>
+
+            <!-- 全局临时提示：几秒后自动消失，不覆盖标题栏的后端连接状态胶囊 -->
+            <Border Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Top"
+                    Margin="0,54,0,0" Panel.ZIndex="50" MaxWidth="640"
+                    CornerRadius="12" Padding="16,10"
+                    Background="{DynamicResource PanelBackgroundAlt}"
+                    BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+                    Visibility="{Binding IsToastVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Text="{Binding ToastMessage}" FontSize="12"
+                           Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap"/>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

@@ -1,0 +1,195 @@
+<Window x:Class="LambeeArt.Uninstaller.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="卸载 Lambee Art"
+        Width="640" Height="456"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" WindowStartupLocation="CenterScreen" ShowInTaskbar="True"
+        Icon="pack://application:,,,/Assets/sheep.ico"
+        FontFamily="Microsoft YaHei UI, Microsoft YaHei, Segoe UI"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+    <Grid x:Name="OuterGrid" Margin="16" Background="Transparent">
+        <Border x:Name="RootCard" CornerRadius="16" Background="#F7F2E9" BorderBrush="#342E2A" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="28" ShadowDepth="5" Direction="270" Opacity="0.42" Color="#000000"/>
+            </Border.Effect>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="208"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- 左侧品牌 -->
+                <Border Grid.Column="0" CornerRadius="16,0,0,16" ClipToBounds="True">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#261F1D" Offset="0"/>
+                            <GradientStop Color="#191616" Offset="0.55"/>
+                            <GradientStop Color="#121010" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid Background="Transparent" MouseLeftButtonDown="DragArea_MouseLeftButtonDown">
+                        <Ellipse Width="240" Height="240" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                 Margin="-110,-110,0,0" IsHitTestVisible="False">
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="#66E14B45" Offset="0"/>
+                                    <GradientStop Color="#00E14B45" Offset="1"/>
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <Grid Margin="24,30,20,22">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0">
+                                <Border Width="84" Height="84" CornerRadius="21" Background="#FFF9F0"
+                                        HorizontalAlignment="Left">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="22" ShadowDepth="7" Direction="270"
+                                                          Opacity="0.42" Color="#000000"/>
+                                    </Border.Effect>
+                                    <Image Source="pack://application:,,,/Assets/sheep_icon.png"
+                                           Stretch="Uniform" Margin="3"
+                                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                                </Border>
+                                <TextBlock Text="Lambee Art" FontSize="23" FontWeight="Bold"
+                                           Foreground="#FAF5EE" Margin="0,18,0,0"/>
+                                <TextBlock Text="羊仔本地 AI 创作台" FontSize="11.5" Foreground="#E4D7CA"
+                                           Margin="0,4,0,0"/>
+                                <Border Width="28" Height="3" CornerRadius="1.5"
+                                        Background="{StaticResource BrandGradient}"
+                                        HorizontalAlignment="Left" Margin="0,13,0,11"/>
+                                <TextBlock Text="卸载程序&#x0a;UNINSTALLER" FontSize="10.5" Foreground="#9E9186"
+                                           LineHeight="17"/>
+                            </StackPanel>
+                            <TextBlock Grid.Row="1" Text="v1.0.0  ·  Windows x64" FontSize="10"
+                                       Foreground="#6C6159"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- 右侧 -->
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="44"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Background="Transparent" MouseLeftButtonDown="DragArea_MouseLeftButtonDown">
+                        <TextBlock x:Name="TopBarTitle" Text="卸载" FontSize="11" Foreground="#A39283"
+                                   VerticalAlignment="Center" Margin="28,4,0,0"/>
+                        <Button x:Name="CloseWindowButton" Style="{StaticResource CloseButton}"
+                                Width="30" Height="30"
+                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,2,12,0"
+                                Click="CloseWindowButton_Click" ToolTip="关闭">
+                            <Path Data="M 1,1 L 11,11 M 11,1 L 1,11"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                        </Button>
+                    </Grid>
+
+                    <Grid Grid.Row="1" Margin="28,0,28,24">
+                        <!-- 确认页 -->
+                        <Grid x:Name="ConfirmPage">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0">
+                                <TextBlock Text="UNINSTALL · 卸载程序" FontSize="10.5" FontWeight="Bold"
+                                           Foreground="{StaticResource BrandRed}"/>
+                                <TextBlock Text="卸载 Lambee Art" FontSize="23" FontWeight="Bold"
+                                           Foreground="{StaticResource InkPrimary}" Margin="0,6,0,0"/>
+                                <TextBlock Text="将移除程序文件、快捷方式与开始菜单入口。" FontSize="12"
+                                           Foreground="{StaticResource InkSecondary}" Margin="0,7,0,0"/>
+                            </StackPanel>
+
+                            <Border Grid.Row="1" Background="#FFFBF5" BorderBrush="#E7DACB" BorderThickness="1"
+                                    CornerRadius="10" Padding="12,9" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="安装位置" FontSize="10" Foreground="#918173"/>
+                                    <TextBlock x:Name="InstallPathText" FontSize="11.5" Foreground="#4D4036"
+                                               Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Row="2" Background="#FFF9F2" BorderBrush="#EADCCB" BorderThickness="1"
+                                    CornerRadius="10" Padding="12,10" Margin="0,10,0,0">
+                                <TextBlock Text="作品、提示词、设置与回收站保存在安装目录的 WorkData 文件夹中。默认会保留，重新安装后可继续使用。"
+                                           FontSize="11.5" Foreground="#6B5B4E" TextWrapping="Wrap" LineHeight="18"/>
+                            </Border>
+
+                            <StackPanel Grid.Row="3" Margin="0,12,0,0">
+                                <CheckBox x:Name="DeleteDataCheck" Style="{StaticResource OptionCheckBox}"
+                                          Content="同时删除作品、设置与回收站（不可恢复）" Foreground="#9F3E38"
+                                          FontSize="11.5"/>
+                                <TextBlock x:Name="UninstallError" FontSize="11.5" Foreground="#C43C35"
+                                           TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+                            </StackPanel>
+
+                            <Grid Grid.Row="5">
+                                <Button Content="取消" Style="{StaticResource GhostButton}" Width="84"
+                                        HorizontalAlignment="Left" Click="CancelButton_Click"/>
+                                <Button Content="卸载" Style="{StaticResource PrimaryButton}" Width="108"
+                                        HorizontalAlignment="Right" Click="UninstallButton_Click"/>
+                            </Grid>
+                        </Grid>
+
+                        <!-- 卸载中 -->
+                        <Grid x:Name="WorkingPage" Visibility="Collapsed">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="UNINSTALLING · 正在卸载" FontSize="10.5" FontWeight="Bold"
+                                           Foreground="{StaticResource BrandRed}"/>
+                                <TextBlock Text="正在移除 Lambee Art" FontSize="23" FontWeight="Bold"
+                                           Foreground="{StaticResource InkPrimary}" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="WorkingStatus" Text="正在清理程序文件…" FontSize="12"
+                                           Foreground="{StaticResource InkSecondary}" Margin="0,8,0,0"/>
+                                <Border Height="8" CornerRadius="4" Background="#EAE0D3" ClipToBounds="True" Margin="0,22,0,0">
+                                    <Border x:Name="WorkingPulse" Width="112" Height="8" CornerRadius="4"
+                                            HorizontalAlignment="Left" Background="{StaticResource BrandGradient}">
+                                        <Border.RenderTransform>
+                                            <TranslateTransform x:Name="WorkingPulseTransform" X="-112"/>
+                                        </Border.RenderTransform>
+                                    </Border>
+                                </Border>
+                                <TextBlock Text="正在清理快捷方式、系统登记信息与程序文件" FontSize="11.5"
+                                           Foreground="#9B8B7D" Margin="0,14,0,0"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- 完成 -->
+                        <Grid x:Name="DonePage" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" VerticalAlignment="Center">
+                                <Border Width="62" Height="62" CornerRadius="19" Background="#FBEAE7" HorizontalAlignment="Left">
+                                    <Path Data="M 18,32 L 27,41 L 45,21" Stroke="{StaticResource BrandRed}"
+                                          StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock Text="DONE · 卸载完成" FontSize="10.5" FontWeight="Bold"
+                                           Foreground="{StaticResource BrandRed}" Margin="0,16,0,0"/>
+                                <TextBlock Text="Lambee Art 已卸载" FontSize="23" FontWeight="Bold"
+                                           Foreground="{StaticResource InkPrimary}" Margin="0,6,0,0"/>
+                                <TextBlock x:Name="DoneSummary" FontSize="12" Foreground="{StaticResource InkSecondary}"
+                                           TextWrapping="Wrap" LineHeight="19" Margin="0,8,0,0"/>
+                            </StackPanel>
+                            <Button Grid.Row="1" Content="关闭" Style="{StaticResource PrimaryButton}" Width="108"
+                                    HorizontalAlignment="Right" Click="FinishButton_Click"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

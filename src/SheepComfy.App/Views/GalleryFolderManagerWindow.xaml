@@ -1,0 +1,153 @@
+<Window x:Class="SheepComfy.App.Views.GalleryFolderManagerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:core="clr-namespace:SheepComfy.Core.Wpf;assembly=SheepComfy.Core"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="管理图库文件夹"
+        Width="620" Height="500" MinWidth="500" MinHeight="380"
+        WindowStyle="None"
+        Background="{DynamicResource AppBackground}"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner">
+
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6"
+                            GlassFrameThickness="0" CornerRadius="0"
+                            UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Border x:Name="RootBorder" Background="{DynamicResource AppBackground}" CornerRadius="12">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 标题栏 -->
+            <Grid Grid.Row="0" Background="{DynamicResource TitleBarBackground}"
+                  MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <StackPanel Orientation="Horizontal" Margin="18,0" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                    <TextBlock Text="管理图库文件夹" Margin="10,0,0,0" FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+                    <TextBlock Margin="12,0,0,0" FontSize="11.5"
+                               Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+                               Text="{Binding Sources.Count, StringFormat=共 {}{0} 个来源}"/>
+                </StackPanel>
+                <Button Content="&#xE8BB;" Width="38" Height="32" HorizontalAlignment="Right" Margin="0,0,12,0"
+                        FontFamily="Segoe MDL2 Assets" FontSize="10" Style="{StaticResource WindowButtonStyle}"
+                        Click="Close_Click" ToolTip="关闭"/>
+            </Grid>
+
+            <Grid Grid.Row="1" Margin="16,10,16,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <TextBlock Grid.Row="0" Text="添加或移除本地图片文件夹；移除只会从图库来源里删掉，不会删除磁盘上的任何文件。"
+                           Style="{StaticResource TextSubtitle}" TextWrapping="Wrap" Margin="2,0,0,10"/>
+
+                <Border Grid.Row="1" CornerRadius="14"
+                        Background="{DynamicResource CardBackground}"
+                        BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1"
+                        Padding="10,10,4,6" ClipToBounds="True" core:RoundedClip.CornerRadius="14">
+                    <Grid>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Sources}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,6,8" Padding="12,10" CornerRadius="11"
+                                                Background="{DynamicResource InputBackground}"
+                                                BorderBrush="{DynamicResource BorderSoft}" BorderThickness="1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Grid.Column="0" Width="34" Height="34" CornerRadius="10"
+                                                        Background="{DynamicResource AccentSoft}" VerticalAlignment="Center">
+                                                    <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="14"
+                                                               Foreground="{DynamicResource Accent}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="11,0,10,0" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12.5" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimary}"
+                                                               TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Text="{Binding Path}" FontSize="10.5" Margin="0,2,0,0"
+                                                               Foreground="{DynamicResource TextTertiary}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               ToolTip="{Binding PathTooltip}"/>
+                                                </StackPanel>
+                                                <Border Grid.Column="2" CornerRadius="7" Padding="7,3" Margin="0,0,8,0"
+                                                        VerticalAlignment="Center"
+                                                        Visibility="{Binding IsAppGallery, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                        Background="{DynamicResource AccentSoft}">
+                                                    <TextBlock Text="内置" FontSize="10"
+                                                               Foreground="{DynamicResource TextSecondary}"/>
+                                                </Border>
+                                                <Border Grid.Column="2" CornerRadius="7" Padding="7,3" Margin="0,0,8,0"
+                                                        VerticalAlignment="Center"
+                                                        Background="{DynamicResource SuccessSoft}"
+                                                        Visibility="{Binding IsExternal, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                    <TextBlock Text="本地文件夹" FontSize="10"
+                                                               Foreground="{DynamicResource Success}"/>
+                                                </Border>
+                                                <Button Grid.Column="3" Height="28" Padding="10,0" FontSize="10.5"
+                                                        VerticalAlignment="Center"
+                                                        Visibility="{Binding IsExternal, Converter={StaticResource BoolToVisibilityConverter}}"
+                                                        Click="Remove_Click"
+                                                        ToolTip="从图库来源中移除（不删除磁盘文件）"
+                                                        AutomationProperties.Name="移除文件夹">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource SoftButton}">
+                                                            <Setter Property="Foreground" Value="{DynamicResource Error}"/>
+                                                        </Style>
+                                                    </Button.Style>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="10"
+                                                                   VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                        <TextBlock Text="移除" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 底部操作 -->
+            <Border Grid.Row="2" BorderBrush="{DynamicResource BorderSoft}" BorderThickness="0,1,0,0"
+                    Background="{DynamicResource CardBackground}" Padding="16,11" Margin="0,12,0,0">
+                <Grid>
+                    <TextBlock Text="新添加的文件夹会立即成为当前图库来源" FontSize="11"
+                               Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+                               Margin="0,0,200,0"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="关闭" Height="36" MinWidth="84" FontSize="12" Padding="14,0"
+                                Style="{StaticResource SoftButton}" Click="Close_Click" Margin="0,0,8,0"/>
+                        <Button Height="36" MinWidth="132" FontSize="12" Padding="16,0"
+                                Style="{StaticResource PrimaryRedButton}" Click="Add_Click"
+                                AutomationProperties.Name="添加文件夹">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" FontSize="11"
+                                           VerticalAlignment="Center" Margin="0,0,7,0"/>
+                                <TextBlock Text="添加文件夹" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

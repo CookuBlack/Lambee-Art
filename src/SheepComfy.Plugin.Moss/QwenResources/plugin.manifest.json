@@ -1,0 +1,10 @@
+{
+  "Id": "qwen",
+  "DisplayName": "Qwen Image 2.1",
+  "Description": "Qwen Image 2.1 Turbo · 生图 / 图像编辑 / 扩图 / 元素移除 / 局部重绘",
+  "Group": "创作工具",
+  "DefaultOrder": 3,
+  "IconKey": "Qwen",
+  "AssemblyFile": "SheepComfy.Plugin.Moss.dll",
+  "PluginType": "SheepComfy.Plugin.Moss.QwenPlugin"
+}

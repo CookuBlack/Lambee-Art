@@ -1,7 +1,7 @@
 {
   "Id": "krea2",
   "DisplayName": "Krea 2",
-  "Description": "Krea 2 · 文生图（Turbo 8 步 / RAW 52 步 · 风格 LoRA）",
+  "Description": "Krea 2 · 文生图 / 图生图（Turbo 8 步 / RAW 52 步 · 多 LoRA）",
   "Group": "创作工具",
   "DefaultOrder": 9,
   "IconKey": "Krea2",

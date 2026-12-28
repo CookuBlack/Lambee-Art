@@ -80,7 +80,7 @@
 | **Kandinsky ImageSR** | AI 超分辨率无损放大 |
 | **Ideogram 4.6** | 开放权重文生图与图像编辑（Magic Prompt / Snapback） |
 | **SeedVR2 放大** | 一步式扩散图像修复与超分辨率放大（3B / 7B） |
-| **Krea 2** | Krea AI 文生图：Turbo（8 步 · CFG 1.0）/ RAW（52 步 · CFG 3.5）模型自动推荐采样参数，9 种官方风格 LoRA 自动追加触发词，支持分块 VAE 解码省显存 |
+| **Krea 2** | Krea AI 文生图 / 图生图：Turbo（8 步 · CFG 1.0）/ RAW（52 步 · CFG 3.5）模型自动推荐采样参数；图生图支持参考图上传 / 历史选择、输入缩放、原图比例与重绘幅度；LoRA 面板与其它插件统一，可叠加任意多个 LoRA 并分别调节强度，9 种官方风格 LoRA 自动追加触发词；支持分块 VAE 省显存 |
 
 ---
 
@@ -259,7 +259,7 @@ dotnet build LambeeArt.sln -c Release
 - 下载后放入「模型目录」对应子文件夹（如 `diffusion_models`、`text_encoders`、`vae`、`loras`）；
 - 下载完成后点击「重新检测」刷新安装状态；
 - Ideogram 4.6 权重需先在 Hugging Face 同意非商用许可；
-- Krea 2 模型位于 **Comfy-Org/Krea-2** 仓库：主模型可任选 Turbo / RAW 版本（默认 `krea2_turbo_int8_convrot.safetensors`），文本编码器选 `qwen3vl_4b_fp8_scaled.safetensors`，VAE 选 `qwen_image_vae.safetensors`，另提供 9 种官方风格 LoRA 供按需下载；工作流页切换 RAW 模型时会自动切换为 52 步 · CFG 3.5，切换回 Turbo 自动恢复 8 步 · CFG 1.0。
+- Krea 2 模型位于 **Comfy-Org/Krea-2** 仓库：主模型可任选 Turbo / RAW 版本（默认 `krea2_turbo_int8_convrot.safetensors`），文本编码器选 `qwen3vl_4b_fp8_scaled.safetensors`，VAE 选 `qwen_image_vae.safetensors`，另提供 9 种官方风格 LoRA 供按需下载；工作流页支持文生图与图生图切换，切换 RAW 模型时会自动切换为 52 步 · CFG 3.5，切换回 Turbo 自动恢复 8 步 · CFG 1.0；LoRA 可叠加多个，官方风格 LoRA 自动追加触发词，本地其它 LoRA 也可在「+ 添加」中选择。
 
 ---
 

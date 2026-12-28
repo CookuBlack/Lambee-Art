@@ -5,6 +5,7 @@
 //  Author fingerprint: LA-4CFC-22D2-403F  ·  CookuBlack  ·  Lambee Art
 // ============================================================================
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
@@ -17,7 +18,7 @@ using SheepComfy.Plugin.Moss.Services;
 
 namespace SheepComfy.Plugin.Moss;
 
-/// <summary>Krea 2 文生图视图模型：Turbo / RAW 自动采样参数、官方风格 LoRA 触发词与全局生成队列。</summary>
+/// <summary>Krea 2 视图模型：文生图 / 图生图，Turbo / RAW 自动采样参数、多 LoRA 串联与全局生成队列。</summary>
 public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IResultThumbActions, ISeedViewModel, IDisposable
 {
     private const string SamplerNodeId = "sampler";
@@ -25,7 +26,8 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     private const string DefaultUnet = "krea2_turbo_int8_convrot.safetensors";
     private const string DefaultClip = "qwen3vl_4b_fp8_scaled.safetensors";
     private const string DefaultVae = "qwen_image_vae.safetensors";
-    private const string NoLoraOption = "不使用风格 LoRA";
+    private const string DefaultT2iPrompt = "一只毛发蓬松的小羊站在黄昏的麦田里，电影感逆光，柔和空气感，细腻胶片质感";
+    private const string DefaultI2iPrompt = "保持参考图构图与主体，按照提示词重绘画面";
 
     private sealed record LoraPreset(string FileName, string DisplayName, string TriggerWord, double Strength);
 
@@ -44,20 +46,25 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
 
     private readonly IPluginContext _context;
     private readonly LivePreviewPump _previewPump;
-    private readonly WorkflowTemplate _template;
+    private readonly WorkflowTemplate _t2iTemplate;
+    private readonly WorkflowTemplate _i2iTemplate;
     private readonly string _clientId = Guid.NewGuid().ToString("N");
 
     private string _currentPromptId = string.Empty;
     private int _activeOutputWidth = 1024;
     private int _activeOutputHeight = 1024;
+    private string _activePrompt = string.Empty;
     private string _activeEffectivePrompt = string.Empty;
     private string _activeUnetName = string.Empty;
     private string _activeVariant = "Turbo";
+    private string _activeModeLabel = "文生图";
     private int _activeSteps = 8;
     private double _activeCfg = 1.0;
-    private string _activeLoraName = string.Empty;
-    private double _activeLoraStrength;
-    private string _activeTriggerWord = string.Empty;
+    private string _activeLoraSummary = string.Empty;
+    private string _activeTriggerWords = string.Empty;
+    private double _activeInputScale = 1.0;
+    private string _activeSourceName = string.Empty;
+    private BitmapImage? _pendingCompareSource;
     private ObjectInfoResponse? _objectInfo;
     private bool _isGenerating;
     private double _progress;
@@ -67,6 +74,12 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     private BitmapImage? _firstPassImage;
     private int _currentStep;
     private int _totalSteps = 8;
+
+    // 参考图（图生图）
+    private BitmapImage? _sourceImage;
+    private byte[]? _sourceBytes;
+    private string _sourceFileName = "source.png";
+    private string _sourceInfo = string.Empty;
 
     // 生成队列：任务按提交顺序排队，逐个执行；参数以入队时的快照为准
     private readonly QueuedJobRunner _jobRunner;
@@ -106,18 +119,55 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     public string ResolvedSaveFolder => ImageSaveSettings.ResolveFolder(_context);
     public IReadOnlyList<string> ReusableGalleryFolders => ImageSaveSettings.GetReusableGalleryFolders(_context);
 
-    // ===== 提示词 =====
-    private string _prompt = "一只毛发蓬松的小羊站在黄昏的麦田里，电影感逆光，柔和空气感，细腻胶片质感";
-    public string Prompt
+    // ===== 工作模式（文生图 / 图生图） =====
+    private string _workMode = "t2i";
+    public string WorkMode
     {
-        get => _prompt;
+        get => _workMode;
         set
         {
-            if (SetProperty(ref _prompt, value ?? string.Empty))
-                OnPropertyChanged(nameof(PromptCount));
+            value = value is "i2i" ? "i2i" : "t2i";
+            if (!SetProperty(ref _workMode, value)) return;
+            OnPropertyChanged(nameof(IsT2IMode));
+            OnPropertyChanged(nameof(IsI2IMode));
+            OnPropertyChanged(nameof(CurrentPrompt));
+            OnPropertyChanged(nameof(CurrentPromptCount));
+            OnPropertyChanged(nameof(OutputSizeText));
+            OnPropertyChanged(nameof(EmptyStateHint));
+            OnPropertyChanged(nameof(IsRawSizeWarning));
+            Size?.ApplySourceContext(_workMode != "t2i");
         }
     }
-    public string PromptCount => $"{_prompt.Length}/4000";
+    public bool IsT2IMode { get => _workMode == "t2i"; set { if (value) WorkMode = "t2i"; } }
+    public bool IsI2IMode { get => _workMode == "i2i"; set { if (value) WorkMode = "i2i"; } }
+    public string GenerateButtonText => "生成";
+
+    // ===== 提示词 =====
+    private string _t2iPrompt = DefaultT2iPrompt;
+    public string T2iPrompt
+    {
+        get => _t2iPrompt;
+        set
+        {
+            if (!SetProperty(ref _t2iPrompt, value ?? string.Empty)) return;
+            OnPropertyChanged(nameof(T2iPromptCount));
+            NotifyCurrentPromptIf("t2i");
+        }
+    }
+    public string T2iPromptCount => $"{_t2iPrompt.Length}/4000";
+
+    private string _i2iPrompt = DefaultI2iPrompt;
+    public string I2IPrompt
+    {
+        get => _i2iPrompt;
+        set
+        {
+            if (!SetProperty(ref _i2iPrompt, value ?? string.Empty)) return;
+            OnPropertyChanged(nameof(I2IPromptCount));
+            NotifyCurrentPromptIf("i2i");
+        }
+    }
+    public string I2IPromptCount => $"{_i2iPrompt.Length}/4000";
 
     private string _negativePrompt = string.Empty;
     public string NegativePrompt
@@ -130,6 +180,67 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         }
     }
     public string NegativePromptCount => $"{_negativePrompt.Length}/4000";
+
+    public string CurrentPrompt
+    {
+        get => _workMode == "i2i" ? I2IPrompt : T2iPrompt;
+        set
+        {
+            if (_workMode == "i2i") I2IPrompt = value;
+            else T2iPrompt = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CurrentPromptCount));
+        }
+    }
+    public string CurrentPromptCount => $"{CurrentPrompt.Length}/4000";
+
+    private void NotifyCurrentPromptIf(string mode)
+    {
+        if (_workMode != mode) return;
+        OnPropertyChanged(nameof(CurrentPrompt));
+        OnPropertyChanged(nameof(CurrentPromptCount));
+    }
+
+    // ===== 参考图 =====
+    public BitmapImage? SourceImage
+    {
+        get => _sourceImage;
+        private set
+        {
+            if (!SetProperty(ref _sourceImage, value)) return;
+            OnPropertyChanged(nameof(HasSourceImage));
+        }
+    }
+    public bool HasSourceImage => _sourceImage is not null;
+    public string SourceInfo { get => _sourceInfo; private set => SetProperty(ref _sourceInfo, value); }
+
+    public void LoadSourceImage(byte[] bytes, string fileName)
+    {
+        var bitmap = ImageLoader.FromBytes(bytes);
+        if (bitmap is null)
+        {
+            StatusMessage = "图片解码失败";
+            return;
+        }
+        var (w, h) = ImageLoader.GetPixelSize(bytes);
+        _sourceBytes = bytes;
+        _sourceFileName = string.IsNullOrWhiteSpace(fileName) ? "source.png" : fileName;
+        SourceImage = bitmap;
+        SourceInfo = w > 0 && h > 0 ? $"{Path.GetFileName(_sourceFileName)} · {w} × {h}" : Path.GetFileName(_sourceFileName);
+        if (w > 0 && h > 0) Size.SetSourceSize(w, h);
+        StatusMessage = "已加载参考图";
+    }
+
+    /// <summary>删除参考图，恢复空态导入。</summary>
+    public void ClearSourceImage()
+    {
+        if (_sourceBytes is null && SourceImage is null) return;
+        _sourceBytes = null;
+        _sourceFileName = "source.png";
+        SourceImage = null;
+        SourceInfo = string.Empty;
+        StatusMessage = "已删除图片，可重新选择";
+    }
 
     // ===== 尺寸 / 采样 =====
     public ImageSizeOptions Size { get; }
@@ -164,6 +275,15 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         ? "RAW 原版推荐：52 步 · CFG 3.5 · euler + simple；单边建议 ≤ 1024 px"
         : "Turbo 蒸馏版推荐：8 步 · CFG 1.0 · euler + simple；单边支持 1024–2048 px（最高 4.0 MP）";
 
+    private double _i2iDenoise = 0.65;
+    public double I2IDenoise
+    {
+        get => _i2iDenoise;
+        set => SetProperty(ref _i2iDenoise, Math.Round(Math.Clamp(value, 0.05, 1.0), 2));
+    }
+
+    public string I2IDenoiseHint => "越低越接近参考图，越高越自由；建议 0.45–0.75";
+
     private bool _tiledVae;
     public bool TiledVae
     {
@@ -180,61 +300,28 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         }
     }
 
-    // ===== 风格 LoRA =====
-    public ObservableCollection<string> LoraOptions { get; } = new() { NoLoraOption };
-
-    private string _selectedLora = NoLoraOption;
-    public string SelectedLora
-    {
-        get => _selectedLora;
-        set
-        {
-            var v = string.IsNullOrWhiteSpace(value) ? NoLoraOption : value;
-            if (!SetProperty(ref _selectedLora, v)) return;
-            var preset = FindLoraPreset(v);
-            if (preset is not null) LoraStrength = preset.Strength;
-            OnPropertyChanged(nameof(IsLoraEnabled));
-            OnPropertyChanged(nameof(LoraInfoText));
-            OnPropertyChanged(nameof(SelectedLoraTip));
-        }
-    }
-    public bool IsLoraEnabled => !string.Equals(_selectedLora, NoLoraOption, StringComparison.Ordinal);
-    public bool HasLoraOptions => LoraOptions.Count > 1;
-    public string SelectedLoraTip => IsLoraEnabled ? SelectedLora : "不使用风格 LoRA";
-
-    private double _loraStrength = 1.0;
-    public double LoraStrength
-    {
-        get => _loraStrength;
-        set
-        {
-            var clamped = Math.Round(Math.Clamp(value, 0.0, 2.0), 2);
-            if (SetProperty(ref _loraStrength, clamped))
-                OnPropertyChanged(nameof(LoraInfoText));
-        }
-    }
-
-    public string LoraInfoText
+    public bool IsRawSizeWarning
     {
         get
         {
-            if (!IsLoraEnabled)
-            {
-                return HasLoraOptions
-                    ? "可选：官方 9 种风格 LoRA（暗黑水墨 / 点阵 / 水彩 / 复古动漫 等），选中后自动追加触发词"
-                    : "未检测到本地 LoRA：可前往「设置 → 模型下载 → Krea 2」获取官方风格 LoRA";
-            }
-            var preset = FindLoraPreset(SelectedLora);
-            if (preset is not null)
-                return $"{preset.DisplayName} · 自动追加触发词 “{preset.TriggerWord}” · 强度 {LoraStrength:0.00}";
-            return $"将应用所选 LoRA · 强度 {LoraStrength:0.00}（未登记的风格不自动追加触发词）";
+            if (!IsRawModel) return false;
+            var (w, h) = Size.ResolveSize();
+            return Math.Max(w, h) > 1024;
         }
     }
 
+    // ===== LoRA（复用 StyleLoraPanel，可叠加任意多个并分别调节强度） =====
+    public ObservableCollection<string> LoraOptions { get; } = new();
+    public ObservableCollection<LoraEntryViewModel> LoraEntries { get; } = new();
+    public string LoraCountText => LoraEntries.Count == 0 ? "未添加" : $"{LoraEntries.Count} 个";
+    public string LoraHintText => "可叠加任意多个 LoRA；Krea 2 官方风格 LoRA 会自动追加触发词";
+
+    /// <summary>本地目录或后端可确认存在的 LoRA（用于生成前校验文件是否缺失）。</summary>
+    private readonly HashSet<string> _availableLoraNames = new(StringComparer.OrdinalIgnoreCase);
+
     private static LoraPreset? FindLoraPreset(string? name)
     {
-        if (string.IsNullOrWhiteSpace(name) || string.Equals(name, NoLoraOption, StringComparison.Ordinal))
-            return null;
+        if (string.IsNullOrWhiteSpace(name)) return null;
         var fileName = Path.GetFileName(name);
         var stem = Path.GetFileNameWithoutExtension(fileName);
         foreach (var preset in KnownLoraPresets)
@@ -246,6 +333,20 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
                 return preset;
         }
         return null;
+    }
+
+    private static int GetKnownLoraOrder(string name)
+    {
+        var fileName = Path.GetFileName(name);
+        var stem = Path.GetFileNameWithoutExtension(fileName);
+        for (int i = 0; i < KnownLoraPresets.Length; i++)
+        {
+            var presetStem = Path.GetFileNameWithoutExtension(KnownLoraPresets[i].FileName);
+            if (string.Equals(KnownLoraPresets[i].FileName, fileName, StringComparison.OrdinalIgnoreCase)
+                || stem.StartsWith(presetStem, StringComparison.OrdinalIgnoreCase))
+                return i;
+        }
+        return KnownLoraPresets.Length;
     }
 
     // ===== 模型 =====
@@ -345,7 +446,9 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     public string ProgressText => $"{Math.Round(_progress)}%";
     public string ProgressTitle => "正在生成";
     public string EmptyStateTitle => "小羊正在等待你的灵感";
-    public string EmptyStateHint => "输入提示词，选择 Krea 2 模型后点击生成";
+    public string EmptyStateHint => _workMode == "i2i"
+        ? "上传参考图并输入提示词后点击生成"
+        : "输入提示词，选择 Krea 2 模型后点击生成";
     public string StatusMessage { get => _statusMessage; set => SetProperty(ref _statusMessage, value); }
     public string StepText => _isGenerating ? $"{_currentStep}/{_totalSteps}" : string.Empty;
 
@@ -446,18 +549,22 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     public ICommand OpenImageViewerCommand { get; }
     public ICommand CompareCommand { get; }
     public ICommand SelectRecentCommand { get; }
+    public ICommand AddLoraCommand { get; }
+    public ICommand RemoveLoraCommand { get; }
 
-    public Krea2ViewModel(IPluginContext context, WorkflowTemplate template)
+    public Krea2ViewModel(IPluginContext context, WorkflowTemplate t2iTemplate, WorkflowTemplate i2iTemplate)
     {
         _context = context;
-        _template = template;
+        _t2iTemplate = t2iTemplate;
+        _i2iTemplate = i2iTemplate;
         _previewPump = new LivePreviewPump((frame, bmp) => OnUi(() =>
         {
             if (frame.PromptId == _currentPromptId && IsGenerating) LivePreviewImage = bmp;
         }));
 
         SeedOptions = new SeedOptions(context.PluginDataDirectory);
-        Size = new ImageSizeOptions(false, "1:1", 1.0, showInputScale: false);
+        Size = new ImageSizeOptions(true, "1:1", 1.0, showInputScale: true);
+        Size.ApplySourceContext(false);
         Size.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(OutputSizeText));
@@ -481,22 +588,18 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             }
             SelectedRecent = thumb;
         });
+        AddLoraCommand = new RelayCommand(_ => AddLoraEntry());
+        RemoveLoraCommand = new RelayCommand(o =>
+        {
+            if (o is LoraEntryViewModel entry) RemoveLoraEntry(entry);
+        });
+        LoraEntries.CollectionChanged += OnLoraEntriesChanged;
 
         _context.ComfyClient.ProgressChanged += OnProgress;
         _context.ComfyClient.GenerationCompleted += OnCompleted;
         _context.ComfyClient.ErrorOccurred += OnError;
         _context.ComfyClient.PreviewFrameReceived += OnPreviewFrame;
         _context.Settings.SettingsChanged += OnSettingsChanged;
-    }
-
-    public bool IsRawSizeWarning
-    {
-        get
-        {
-            if (!IsRawModel) return false;
-            var (w, h) = Size.ResolveSize();
-            return Math.Max(w, h) > 1024;
-        }
     }
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -537,16 +640,15 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             ApplyOptions(UnetOptions, unet, _objectInfo?.GetComboOptions("UNETLoader", "unet_name"), DefaultUnet, "krea2", UnetModel, v => UnetModel = v);
             ApplyOptions(ClipOptions, clip, _objectInfo?.GetComboOptions("CLIPLoader", "clip_name"), DefaultClip, "qwen3vl", ClipModel, v => ClipModel = v);
             ApplyOptions(VaeOptions, vae, _objectInfo?.GetComboOptions("VAELoader", "vae_name"), DefaultVae, "qwen_image", VaeModel, v => VaeModel = v);
-            RefreshLoraOptions(loras, _objectInfo?.GetComboOptions("LoraLoaderModelOnly", "lora_name"));
+            RefreshLoraOptions(loras);
             var localCount = unet.Count + clip.Count + vae.Count;
             var kreaCount = unet.Count(x => x.Contains("krea", StringComparison.OrdinalIgnoreCase));
             ModelHint = localCount > 0
-                ? $"已读取 {localCount} 个本地模型（其中 Krea 2 主模型 {kreaCount} 个） · {Math.Max(0, LoraOptions.Count - 1)} 个 LoRA"
+                ? $"已读取 {localCount} 个本地模型（其中 Krea 2 主模型 {kreaCount} 个） · {LoraOptions.Count} 个 LoRA"
                 : string.IsNullOrWhiteSpace(root)
                     ? "未设置模型目录，使用默认 Krea 2 模型文件名"
                     : "模型目录中未找到模型，使用默认 Krea 2 模型文件名";
-            OnPropertyChanged(nameof(HasLoraOptions));
-            OnPropertyChanged(nameof(LoraInfoText));
+            OnPropertyChanged(nameof(LoraHintText));
             OnPropertyChanged(nameof(IsRawSizeWarning));
         });
     }
@@ -582,67 +684,87 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             setCurrent(match);
     }
 
-    private void RefreshLoraOptions(IReadOnlyList<string>? localLoras, IReadOnlyList<string>? backendLoras)
+    /// <summary>合并本地 loras 目录与后端 object_info 的 LoRA 列表，并修正尚未选中文件的条目。</summary>
+    private void RefreshLoraOptions(IReadOnlyList<string> localLoras)
     {
         var merged = new List<string>();
+        var available = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void AddRange(IEnumerable<string>? items)
         {
             if (items is null) return;
             foreach (var item in items)
             {
                 if (string.IsNullOrWhiteSpace(item)) continue;
-                if (string.Equals(item, NoLoraOption, StringComparison.OrdinalIgnoreCase)) continue;
+                available.Add(item);
                 if (!merged.Contains(item, StringComparer.OrdinalIgnoreCase)) merged.Add(item);
             }
         }
+
         AddRange(localLoras);
-        AddRange(backendLoras);
+        AddRange(_objectInfo?.GetComboOptions("LoraLoaderModelOnly", "lora_name"));
+        AddRange(_objectInfo?.GetComboOptions("LoraLoader", "lora_name"));
 
         var ordered = merged
             .OrderBy(GetKnownLoraOrder)
             .ThenBy(x => x, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var desired = new List<string>(ordered.Count + 1) { NoLoraOption };
-        desired.AddRange(ordered);
-        if (LoraOptions.SequenceEqual(desired, StringComparer.Ordinal))
+        // 已选但当前列表里没有的名称只保留在下拉选项里，方便用户看到当前选择；
+        // 不计入 _availableLoraNames，这样生成前校验能发现「文件已被移走」的失效条目。
+        foreach (var entry in LoraEntries)
         {
-            OnPropertyChanged(nameof(HasLoraOptions));
-            OnPropertyChanged(nameof(LoraInfoText));
-            return;
+            if (!string.IsNullOrWhiteSpace(entry.LoraName)
+                && !ordered.Contains(entry.LoraName, StringComparer.OrdinalIgnoreCase))
+                ordered.Add(entry.LoraName);
         }
 
-        var previousSelected = _selectedLora;
-        var previousStrength = _loraStrength;
-        LoraOptions.Clear();
-        foreach (var item in desired) LoraOptions.Add(item);
+        _availableLoraNames.Clear();
+        foreach (var name in available) _availableLoraNames.Add(name);
 
-        var kept = ordered.FirstOrDefault(x => string.Equals(x, previousSelected, StringComparison.OrdinalIgnoreCase));
-        if (!string.IsNullOrEmpty(kept))
-        {
-            SelectedLora = kept;
-            LoraStrength = previousStrength;
-        }
-        else
-        {
-            SelectedLora = NoLoraOption;
-        }
-        OnPropertyChanged(nameof(HasLoraOptions));
-        OnPropertyChanged(nameof(LoraInfoText));
+        SyncOptionsInPlace(LoraOptions, ordered);
+        OnPropertyChanged(nameof(LoraHintText));
     }
 
-    private static int GetKnownLoraOrder(string name)
+    private static void SyncOptionsInPlace(ObservableCollection<string> target, IReadOnlyList<string> desired)
     {
-        var fileName = Path.GetFileName(name);
-        var stem = Path.GetFileNameWithoutExtension(fileName);
-        for (int i = 0; i < KnownLoraPresets.Length; i++)
+        for (int i = target.Count - 1; i >= 0; i--)
         {
-            var presetStem = Path.GetFileNameWithoutExtension(KnownLoraPresets[i].FileName);
-            if (string.Equals(KnownLoraPresets[i].FileName, fileName, StringComparison.OrdinalIgnoreCase)
-                || stem.StartsWith(presetStem, StringComparison.OrdinalIgnoreCase))
-                return i;
+            if (!desired.Contains(target[i], StringComparer.OrdinalIgnoreCase))
+                target.RemoveAt(i);
         }
-        return KnownLoraPresets.Length;
+        for (int i = 0; i < desired.Count; i++)
+        {
+            if (i < target.Count && string.Equals(target[i], desired[i], StringComparison.OrdinalIgnoreCase))
+                continue;
+            var existing = -1;
+            for (int j = i + 1; j < target.Count; j++)
+            {
+                if (string.Equals(target[j], desired[i], StringComparison.OrdinalIgnoreCase))
+                {
+                    existing = j;
+                    break;
+                }
+            }
+            if (existing >= 0) target.Move(existing, i);
+            else target.Insert(i, desired[i]);
+        }
+    }
+
+    private void AddLoraEntry()
+    {
+        var used = new HashSet<string>(LoraEntries.Select(e => e.LoraName), StringComparer.OrdinalIgnoreCase);
+        var candidate = LoraOptions.FirstOrDefault(x => !used.Contains(x))
+                        ?? LoraOptions.FirstOrDefault()
+                        ?? string.Empty;
+        var preset = FindLoraPreset(candidate);
+        LoraEntries.Add(new LoraEntryViewModel(candidate, preset?.Strength ?? 1.0));
+    }
+
+    private void RemoveLoraEntry(LoraEntryViewModel entry) => LoraEntries.Remove(entry);
+
+    private void OnLoraEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        OnPropertyChanged(nameof(LoraCountText));
     }
 
     private void OnSettingsChanged(object? sender, EventArgs e) => _ = RefreshModelsAsync();
@@ -650,8 +772,9 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     // ===== 提示词编辑 =====
     private void OpenPromptEditor()
     {
-        var text = Views.PromptEditorWindow.Show(Application.Current?.MainWindow, Prompt, "编辑 Krea 2 提示词", "应用提示词");
-        if (text is not null) Prompt = text;
+        var title = _workMode == "i2i" ? "编辑 Krea 2 图生图提示词" : "编辑 Krea 2 提示词";
+        var text = Views.PromptEditorWindow.Show(Application.Current?.MainWindow, CurrentPrompt, title, "应用提示词");
+        if (text is not null) CurrentPrompt = text;
     }
 
     private void OpenNegativePromptEditor()
@@ -669,7 +792,12 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
     // ===== 生成 =====
     private Task EnqueueGenerateAsync()
     {
-        if (string.IsNullOrWhiteSpace(Prompt))
+        if (_workMode == "i2i" && _sourceBytes is null)
+        {
+            Notify("请先选择一张参考图");
+            return Task.CompletedTask;
+        }
+        if (string.IsNullOrWhiteSpace(CurrentPrompt))
         {
             Notify("请先输入提示词");
             return Task.CompletedTask;
@@ -680,17 +808,26 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             Notify(modelError);
             return Task.CompletedTask;
         }
+        var loraError = ValidateLoras();
+        if (loraError is not null)
+        {
+            Notify(loraError);
+            return Task.CompletedTask;
+        }
         if (IsRawModel && IsRawSizeWarning)
             StatusMessage = "提示：RAW 原版单边超过 1024 px 可能降低细节，Turbo 支持 1024–2048 px";
 
+        // 自动 +1 模式：先推进一格再抓快照，保证连续排队的任务各自拿到不同递增种子
         if (SeedOptions.SeedMode == SeedMode.Increment) SeedOptions.Seed += 1;
         var snapshot = CaptureJobSnapshot();
         var (outputW, outputH) = Size.ResolveSize();
-        var title = $"文生图 · {outputW} × {outputH} · {ModelVariantTag}";
-        _jobRunner.Enqueue(title, BuildJobSubtitle(Prompt), () => RestoreJobSnapshot(snapshot), GenerateCoreAsync,
+        var title = $"{ModeTitle(_workMode)} · {outputW} × {outputH} · {ModelVariantTag}";
+        _jobRunner.Enqueue(title, BuildJobSubtitle(CurrentPrompt), () => RestoreJobSnapshot(snapshot), GenerateCoreAsync,
             () => (_lastJobThumb, _lastJobFileName));
         return Task.CompletedTask;
     }
+
+    private static string ModeTitle(string mode) => mode == "i2i" ? "图生图" : "文生图";
 
     private static string BuildJobSubtitle(string? prompt)
     {
@@ -716,7 +853,9 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         _cancelRequested = false;
         _lastJobThumb = null;
         _lastJobFileName = null;
+        _pendingCompareSource = _workMode == "i2i" ? SourceImage : null;
         FirstPassImage = null;
+        _activeModeLabel = ModeTitle(_workMode);
 
         OnUi(() =>
         {
@@ -749,21 +888,32 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         }
     }
 
-    private Task<PromptRequest> BuildRequestAsync()
+    private async Task<PromptRequest> BuildRequestAsync()
     {
-        var request = _template.BuildRequest(new Dictionary<string, object?>(), Array.Empty<ParameterDefinition>(), _clientId);
+        var template = _workMode == "i2i" ? _i2iTemplate : _t2iTemplate;
+        var request = template.BuildRequest(new Dictionary<string, object?>(), Array.Empty<ParameterDefinition>(), _clientId);
 
         request.Prompt["unet"].Inputs["unet_name"] = UnetModel;
         request.Prompt["clip"].Inputs["clip_name"] = ClipModel;
         request.Prompt["vae"].Inputs["vae_name"] = VaeModel;
 
-        var preset = IsLoraEnabled ? FindLoraPreset(SelectedLora) : null;
-        var triggerWord = preset?.TriggerWord ?? string.Empty;
-        var effectivePrompt = Prompt.Trim();
-        if (IsLoraEnabled && !string.IsNullOrWhiteSpace(triggerWord)
-            && !effectivePrompt.Contains(triggerWord, StringComparison.OrdinalIgnoreCase))
+        var triggers = new List<string>();
+        var loraSummary = new List<string>();
+        foreach (var entry in LoraEntries)
         {
-            effectivePrompt = effectivePrompt.Length == 0 ? triggerWord : $"{effectivePrompt}, {triggerWord}";
+            if (string.IsNullOrWhiteSpace(entry.LoraName)) continue;
+            loraSummary.Add($"{Path.GetFileName(entry.LoraName)} × {entry.Strength:0.00}");
+            var preset = FindLoraPreset(entry.LoraName);
+            if (preset is null || string.IsNullOrWhiteSpace(preset.TriggerWord)) continue;
+            if (!triggers.Contains(preset.TriggerWord, StringComparer.OrdinalIgnoreCase))
+                triggers.Add(preset.TriggerWord);
+        }
+
+        var effectivePrompt = CurrentPrompt.Trim();
+        foreach (var trigger in triggers)
+        {
+            if (!effectivePrompt.Contains(trigger, StringComparison.OrdinalIgnoreCase))
+                effectivePrompt = effectivePrompt.Length == 0 ? trigger : $"{effectivePrompt}, {trigger}";
         }
         request.Prompt["pos"].Inputs["text"] = effectivePrompt;
 
@@ -792,42 +942,96 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             };
         }
 
-        if (IsLoraEnabled)
+        // 多 LoRA 按顺序串联到 UNet 上
+        var modelSource = "unet";
+        var loraIndex = 0;
+        foreach (var entry in LoraEntries)
         {
-            request.Prompt["lora"] = new PromptNode
+            if (string.IsNullOrWhiteSpace(entry.LoraName)) continue;
+            loraIndex++;
+            var nodeId = $"lora_{loraIndex}";
+            request.Prompt[nodeId] = new PromptNode
             {
                 ClassType = "LoraLoaderModelOnly",
                 Inputs = new Dictionary<string, object?>
                 {
-                    ["model"] = new object?[] { "unet", 0 },
-                    ["lora_name"] = SelectedLora,
-                    ["strength_model"] = LoraStrength
+                    ["model"] = new object?[] { modelSource, 0 },
+                    ["lora_name"] = entry.LoraName,
+                    ["strength_model"] = entry.Strength
                 }
             };
-            request.Prompt["sampler"].Inputs["model"] = new object?[] { "lora", 0 };
+            modelSource = nodeId;
         }
+        request.Prompt[SamplerNodeId].Inputs["model"] = new object?[] { modelSource, 0 };
 
         SeedOptions.ApplySeedMode(_jobRunner.IsDriving);
         SeedOptions.RememberSeed(SeedOptions.Seed);
-        request.Prompt["sampler"].Inputs["seed"] = SeedOptions.Seed;
-        request.Prompt["sampler"].Inputs["steps"] = Steps;
-        request.Prompt["sampler"].Inputs["cfg"] = Cfg;
+        request.Prompt[SamplerNodeId].Inputs["seed"] = SeedOptions.Seed;
+        request.Prompt[SamplerNodeId].Inputs["steps"] = Steps;
+        request.Prompt[SamplerNodeId].Inputs["cfg"] = Cfg;
 
         var (outputWidth, outputHeight) = Size.ResolveSize();
+        var inputScale = _workMode == "i2i" ? Size.InputScale : 1.0;
         _activeOutputWidth = outputWidth;
         _activeOutputHeight = outputHeight;
+        _activeInputScale = inputScale;
+        _activePrompt = CurrentPrompt;
         _activeEffectivePrompt = effectivePrompt;
         _activeUnetName = UnetModel;
         _activeVariant = ModelVariantTag;
+        _activeModeLabel = ModeTitle(_workMode);
         _activeSteps = Steps;
         _activeCfg = Cfg;
-        _activeLoraName = IsLoraEnabled ? SelectedLora : string.Empty;
-        _activeLoraStrength = LoraStrength;
-        _activeTriggerWord = IsLoraEnabled ? triggerWord : string.Empty;
+        _activeLoraSummary = string.Join("、", loraSummary);
+        _activeTriggerWords = string.Join(", ", triggers);
+        _activeSourceName = _workMode == "i2i" ? _sourceFileName : string.Empty;
 
-        request.Prompt["latent"].Inputs["width"] = outputWidth;
-        request.Prompt["latent"].Inputs["height"] = outputHeight;
-        request.Prompt["save"].Inputs["filename_prefix"] = IsRawModel ? "krea2_raw_t2i" : "krea2_turbo_t2i";
+        if (_workMode == "i2i")
+        {
+            var uploadBytes = _sourceBytes!;
+            var ext = Path.GetExtension(_sourceFileName);
+            if (string.IsNullOrWhiteSpace(ext)) ext = ".png";
+            if (Math.Abs(inputScale - 1.0) > 0.001 && SourceImage is not null)
+            {
+                try
+                {
+                    var scaled = await Task.Run(() => InpaintImageProcessor.Resize(SourceImage, inputScale));
+                    uploadBytes = scaled.PngBytes;
+                    ext = ".png";
+                }
+                catch { uploadBytes = _sourceBytes!; }
+            }
+            var token = Guid.NewGuid().ToString("N")[..12];
+            var name = await _context.ComfyClient.UploadImageAsync(uploadBytes, $"krea2_i2i_{token}{ext}", "krea2");
+            request.Prompt["load_image"].Inputs["image"] = name;
+            request.Prompt["image_scale"].Inputs["width"] = outputWidth;
+            request.Prompt["image_scale"].Inputs["height"] = outputHeight;
+            request.Prompt[SamplerNodeId].Inputs["denoise"] = I2IDenoise;
+            request.Prompt["save"].Inputs["filename_prefix"] = IsRawModel ? "krea2_raw_i2i" : "krea2_turbo_i2i";
+            if (TiledVae)
+            {
+                request.Prompt["vae_encode"] = new PromptNode
+                {
+                    ClassType = "VAEEncodeTiled",
+                    Inputs = new Dictionary<string, object?>
+                    {
+                        ["pixels"] = new object?[] { "image_scale", 0 },
+                        ["vae"] = new object?[] { "vae", 0 },
+                        ["tile_size"] = 512,
+                        ["overlap"] = 64,
+                        ["temporal_size"] = 64,
+                        ["temporal_overlap"] = 8
+                    }
+                };
+            }
+        }
+        else
+        {
+            request.Prompt["latent"].Inputs["width"] = outputWidth;
+            request.Prompt["latent"].Inputs["height"] = outputHeight;
+            request.Prompt[SamplerNodeId].Inputs["denoise"] = 1.0;
+            request.Prompt["save"].Inputs["filename_prefix"] = IsRawModel ? "krea2_raw_t2i" : "krea2_turbo_t2i";
+        }
 
         if (TiledVae)
         {
@@ -845,7 +1049,7 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
                 }
             };
         }
-        return Task.FromResult(request);
+        return request;
     }
 
     private string? ValidateModels()
@@ -855,6 +1059,24 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         if (ClipOptions.Count == 0 || !ClipOptions.Contains(ClipModel)) missing.Add("文本编码器（CLIP）");
         if (VaeOptions.Count == 0 || !VaeOptions.Contains(VaeModel)) missing.Add("VAE 模型");
         return missing.Count == 0 ? null : $"请先选择{string.Join("、", missing)}";
+    }
+
+    private string? ValidateLoras()
+    {
+        if (LoraEntries.Any(e => string.IsNullOrWhiteSpace(e.LoraName)))
+            return "请选择 LoRA 模型，或点击右侧 × 移除空白条目";
+
+        if (_context.ComfyClient.IsMock) return null;
+        if (_objectInfo is not null && !_objectInfo.Nodes.ContainsKey("LoraLoaderModelOnly"))
+            return "当前 ComfyUI 缺少 LoraLoaderModelOnly 节点，请更新 ComfyUI 后再使用 LoRA";
+
+        if (_availableLoraNames.Count == 0) return null;
+        foreach (var entry in LoraEntries)
+        {
+            if (!_availableLoraNames.Contains(entry.LoraName))
+                return $"未找到 LoRA 模型：{entry.LoraName}，请放入 models\\loras 后重新选择";
+        }
+        return null;
     }
 
     private async Task CancelAsync()
@@ -930,7 +1152,7 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
                 Progress = 0;
                 StatusMessage = outcome.ErrorMessage?.Contains("中断", StringComparison.Ordinal) == true
                     ? "已终止生成"
-                    : $"文生图失败：{Shorten(outcome.ErrorMessage)}";
+                    : $"{_activeModeLabel}失败：{Shorten(outcome.ErrorMessage)}";
                 OnPropertyChanged(nameof(StepText));
             });
             return;
@@ -952,20 +1174,28 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             _lastJobFileName = file?.Filename;
             if (decoded is not null)
             {
-                var thumb = new MossThumbViewModel(decoded, DateTime.Now);
+                var compareSource = _pendingCompareSource;
+                _pendingCompareSource = null;
+                var thumb = compareSource is not null
+                    ? new MossThumbViewModel(
+                        decoded, DateTime.Now, compareSource, true,
+                        "包含原图与生成结果，点击切换查看",
+                        firstPassLabel: "原图", secondPassLabel: "结果",
+                        firstPassTitle: "原图", secondPassTitle: "生成结果")
+                    : new MossThumbViewModel(decoded, DateTime.Now);
                 RecentImages.Insert(0, thumb);
                 while (RecentImages.Count > 6) RecentImages.RemoveAt(RecentImages.Count - 1);
                 OnPropertyChanged(nameof(HasRecentImages));
                 ResultImage = decoded;
-                FirstPassImage = null;
+                FirstPassImage = compareSource;
                 SelectedRecent = thumb;
             }
             Progress = 100;
             IsGenerating = false;
             LivePreviewImage = null;
             StatusMessage = decoded is not null
-                ? $"文生图完成 · {outcome.Duration.TotalSeconds:F1}s"
-                : "文生图完成，但未获取到图片";
+                ? $"{_activeModeLabel}完成 · {outcome.Duration.TotalSeconds:F1}s"
+                : $"{_activeModeLabel}完成，但未获取到图片";
             OnPropertyChanged(nameof(StepText));
         });
 
@@ -975,29 +1205,32 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             {
                 var parameters = new Dictionary<string, object?>
                 {
-                    ["mode"] = "文生图",
+                    ["mode"] = _activeModeLabel,
                     ["variant"] = _activeVariant,
                     ["model"] = Path.GetFileName(_activeUnetName),
                     ["sampling"] = $"{_activeSteps} 步 / CFG {_activeCfg:0.0} / euler + simple",
                     ["output_size"] = $"{_activeOutputWidth}×{_activeOutputHeight}",
                     ["tiled_vae"] = TiledVae ? "开启" : "关闭"
                 };
-                if (!string.IsNullOrEmpty(_activeLoraName))
-                {
-                    parameters["lora"] = Path.GetFileName(_activeLoraName);
-                    parameters["lora_strength"] = _activeLoraStrength;
-                }
-                if (!string.IsNullOrEmpty(_activeTriggerWord))
-                    parameters["trigger_word"] = _activeTriggerWord;
-                if (!string.Equals(_activeEffectivePrompt, Prompt.Trim(), StringComparison.Ordinal))
+                if (!string.IsNullOrEmpty(_activeLoraSummary))
+                    parameters["loras"] = _activeLoraSummary;
+                if (!string.IsNullOrEmpty(_activeTriggerWords))
+                    parameters["trigger_words"] = _activeTriggerWords;
+                if (!string.Equals(_activeEffectivePrompt, _activePrompt.Trim(), StringComparison.Ordinal))
                     parameters["prompt_with_lora"] = _activeEffectivePrompt;
+                if (_activeModeLabel == "图生图")
+                {
+                    parameters["denoise"] = I2IDenoise;
+                    parameters["input_scale"] = Math.Round(_activeInputScale, 2);
+                    parameters["source"] = _activeSourceName;
+                }
 
                 var entry = new HistoryEntry
                 {
                     PromptId = promptId,
                     PluginId = _context.PluginId,
                     PluginName = _context.PluginDisplayName,
-                    Prompt = Prompt,
+                    Prompt = _activePrompt,
                     CreatedAt = DateTime.Now,
                     Duration = outcome.Duration,
                     Parameters = parameters
@@ -1012,16 +1245,20 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
 
     private static readonly string[] QueueSnapshotProperties =
     {
-        nameof(Prompt), nameof(NegativePrompt), nameof(UnetModel), nameof(Steps), nameof(Cfg),
-        nameof(SelectedLora), nameof(LoraStrength), nameof(TiledVae), nameof(ClipModel), nameof(VaeModel)
+        nameof(WorkMode), nameof(T2iPrompt), nameof(I2IPrompt), nameof(NegativePrompt),
+        nameof(I2IDenoise), nameof(TiledVae), nameof(UnetModel), nameof(Steps), nameof(Cfg),
+        nameof(ClipModel), nameof(VaeModel)
     };
 
     private Dictionary<string, object?> CaptureJobSnapshot()
     {
         var snapshot = ArgumentSnapshot.Capture(this, QueueSnapshotProperties);
         snapshot["@size"] = Size.ToParameter();
+        snapshot["@loras"] = LoraEntries.Select(e => (e.LoraName, e.Strength)).ToArray();
         snapshot["@seedMode"] = SeedOptions.SeedMode;
         snapshot["@seed"] = SeedOptions.Seed;
+        snapshot["@source"] = _sourceBytes;
+        snapshot["@sourceName"] = _sourceFileName;
         return snapshot;
     }
 
@@ -1032,8 +1269,20 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
             if (!pair.Key.StartsWith('@')) scalars[pair.Key] = pair.Value;
         ArgumentSnapshot.Restore(this, scalars);
 
+        if (snapshot.TryGetValue("@source", out var sourceObj) && sourceObj is byte[] sourceBytes)
+            LoadSourceImage(sourceBytes, snapshot.TryGetValue("@sourceName", out var sn) ? sn as string ?? "source.png" : "source.png");
+        else
+            ClearSourceImage();
+
         if (snapshot.TryGetValue("@size", out var sizeObj) && sizeObj is ImageSizeParameter size)
             Size.Load(size);
+
+        if (snapshot.TryGetValue("@loras", out var lorasObj) && lorasObj is (string Name, double Strength)[] loras)
+        {
+            LoraEntries.Clear();
+            foreach (var (name, strength) in loras)
+                LoraEntries.Add(new LoraEntryViewModel(name, strength));
+        }
 
         if (snapshot.TryGetValue("@seedMode", out var seedMode) && seedMode is SeedMode mode)
             SeedOptions.SeedMode = mode;
@@ -1079,5 +1328,6 @@ public sealed class Krea2ViewModel : ViewModelBase, IResultPreviewViewModel, IRe
         _context.ComfyClient.ErrorOccurred -= OnError;
         _context.ComfyClient.PreviewFrameReceived -= OnPreviewFrame;
         _context.Settings.SettingsChanged -= OnSettingsChanged;
+        LoraEntries.CollectionChanged -= OnLoraEntriesChanged;
     }
 }

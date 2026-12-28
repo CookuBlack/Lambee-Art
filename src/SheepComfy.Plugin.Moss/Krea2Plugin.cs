@@ -10,7 +10,7 @@ using SheepComfy.Core.Plugins;
 
 namespace SheepComfy.Plugin.Moss;
 
-/// <summary>Krea 2 文生图独立插件入口（Turbo / RAW，可选官方风格 LoRA）。</summary>
+/// <summary>Krea 2 独立插件入口（文生图 / 图生图，Turbo / RAW，多 LoRA）。</summary>
 public sealed class Krea2Plugin : ISheepPlugin
 {
     private IPluginContext? _context;
@@ -21,22 +21,26 @@ public sealed class Krea2Plugin : ISheepPlugin
     {
         Id = "krea2",
         DisplayName = "Krea 2",
-        Description = "Krea 2 · 文生图（Turbo 8 步 / RAW 52 步 · 风格 LoRA）"
+        Description = "Krea 2 · 文生图 / 图生图（Turbo 8 步 / RAW 52 步 · 多 LoRA）"
     };
 
     public Task InitializeAsync(IPluginContext context, CancellationToken cancellationToken = default)
     {
         _context = context;
-        var path = Path.Combine(context.PluginResourceDirectory, "Workflows", "krea2_t2i.json");
-        if (!File.Exists(path))
-            throw new FileNotFoundException($"Krea 2 工作流模板缺失：{path}");
-        var template = WorkflowTemplate.Load(path);
+        var t2iPath = Path.Combine(context.PluginResourceDirectory, "Workflows", "krea2_t2i.json");
+        if (!File.Exists(t2iPath))
+            throw new FileNotFoundException($"Krea 2 文生图工作流模板缺失：{t2iPath}");
+        var i2iPath = Path.Combine(context.PluginResourceDirectory, "Workflows", "krea2_i2i.json");
+        if (!File.Exists(i2iPath))
+            throw new FileNotFoundException($"Krea 2 图生图工作流模板缺失：{i2iPath}");
+        var t2iTemplate = WorkflowTemplate.Load(t2iPath);
+        var i2iTemplate = WorkflowTemplate.Load(i2iPath);
 
         context.WorkflowParameters.RegisterGroup(
             context.PluginId,
             Metadata.DisplayName,
-            "Krea 2 文生图参数（Turbo / RAW · 风格 LoRA）");
-        _viewModel = new Krea2ViewModel(context, template);
+            "Krea 2 文生图 / 图生图参数（Turbo / RAW · 多 LoRA）");
+        _viewModel = new Krea2ViewModel(context, t2iTemplate, i2iTemplate);
 
         // 先让视图立即可用，后端选项 / 模型列表在后台继续加载
         _ = LoadBackendAsync();

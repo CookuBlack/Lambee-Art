@@ -756,8 +756,8 @@ public static class ModelDownloadCatalog
                     })
             }),
 
-        new("krea2", "Krea 2（文生图 · Turbo / RAW · 风格 LoRA）",
-            "主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，风格 LoRA 放 loras（可选，选中后自动追加触发词）。INT8 Turbo 套装约 17.7 GB。",
+        new("krea2", "Krea 2（文生图 / 图生图 · Turbo / RAW · 多 LoRA）",
+            "主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；支持文生图与图生图（参考图重绘）。Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，LoRA 放 loras（可叠加多个，官方风格 LoRA 会自动追加触发词）。INT8 Turbo 套装约 17.7 GB。",
             new List<ModelDownloadSlot>
             {
                 new("主模型", "任选 1 个版本；推荐 Turbo INT8 ConvRot（当前工作流默认，12.57 GB），显存有限可选 NVFP4，需要非蒸馏原版或高精度可选 RAW / BF16",

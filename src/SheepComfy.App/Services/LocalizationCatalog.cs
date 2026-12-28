@@ -490,8 +490,8 @@ public static class LocalizationCatalog
         A("端口默认 8188；点击「测试连接」验证，就绪后标题栏状态胶囊会亮起品牌红圆点",
             "Port defaults to 8188. Click Test connection; when ready, the title-bar status pill shows a brand-red dot");
         A("打开后端设置", "Open backend settings");
-        A("左侧导航按「创作工具」和「系统」分组：Moss 适合通用图像创作与编辑，Qwen / Z-Image / Ideogram 4.6 / Krea 2 侧重文生图，Anima 支持二次元与 3D 视角，Kandinsky、面部修复与 SeedVR2 用于放大和修复。",
-            "The sidebar groups Create and System tools: Moss for general creation and editing, Qwen / Z-Image / Ideogram 4.6 / Krea 2 for text-to-image, Anima for anime and 3D camera views, and Kandinsky, Face Repair and SeedVR2 for upscaling and restoration.");
+        A("左侧导航按「创作工具」和「系统」分组：Moss 适合通用图像创作与编辑，Qwen / Z-Image / Ideogram 4.6 侧重文生图，Krea 2 支持文生图与图生图（多 LoRA 叠加），Anima 支持二次元与 3D 视角，Kandinsky、面部修复与 SeedVR2 用于放大和修复。",
+            "The sidebar groups Create and System tools: Moss for general creation and editing, Qwen / Z-Image / Ideogram 4.6 for text-to-image, Krea 2 for text-to-image and img2img with multi-LoRA stacking, Anima for anime and 3D camera views, and Kandinsky, Face Repair and SeedVR2 for upscaling and restoration.");
         A("悬停展开", "Hover to expand");
         A("鼠标移入导航栏即可展开，点击图钉可让它固定常驻",
             "Move the pointer over the sidebar to expand it; click the pin to keep it open");
@@ -902,10 +902,29 @@ public static class LocalizationCatalog
         A("0.34 GB · 与 Ideogram 4.0 共用", "0.34 GB · shared with Ideogram 4.0");
         A("Comfy-Org Ideogram-4 仓库", "Comfy-Org Ideogram-4 repository");
 
-        // ===== Krea 2 文生图 =====
+        // ===== Krea 2 文生图 / 图生图 =====
         A("Krea 2", "Krea 2");
-        A("Krea 2 · 文生图（Turbo 8 步 / RAW 52 步 · 风格 LoRA）", "Krea 2 · Text to Image (Turbo 8 steps / RAW 52 steps · Style LoRA)");
-        A("Krea AI · 文生图 Turbo / RAW · 风格 LoRA", "Krea AI · Text to Image Turbo / RAW · Style LoRA");
+        A("Krea 2 · 文生图 / 图生图（Turbo 8 步 / RAW 52 步 · 多 LoRA）", "Krea 2 · Text to Image / Image to Image (Turbo 8 steps / RAW 52 steps · Multi-LoRA)");
+        A("Turbo 8 步 · RAW 52 步", "Turbo 8 steps · RAW 52 steps");
+        A("参考图", "Reference image");
+        A("选择一张参考图开始图生图", "Choose a reference image to start img2img");
+        A("重绘幅度（Denoise）", "Denoise strength");
+        A("越低越接近参考图，越高越自由；建议 0.45–0.75", "Lower stays closer to the reference, higher is more creative; 0.45–0.75 recommended");
+        A("分块 VAE（省显存）", "Tiled VAE (saves VRAM)");
+        A("编 / 解码改用 VAEEncodeTiled / VAEDecodeTiled 分块执行，降低大尺寸输出的显存峰值；不放大画面，输出尺寸仍为上方所选尺寸", "Encodes / decodes with VAEEncodeTiled / VAEDecodeTiled to lower peak VRAM on large outputs; does not upscale and keeps the size chosen above");
+        A("可叠加任意多个 LoRA；Krea 2 官方风格 LoRA 会自动追加触发词", "Stack any number of LoRAs; official Krea 2 style LoRAs append their trigger words automatically");
+        A("上传参考图并输入提示词后点击生成", "Upload a reference image, enter a prompt and click Generate");
+        A("编辑 Krea 2 图生图提示词", "Edit Krea 2 img2img prompt");
+        A("请先选择一张参考图", "Please choose a reference image first");
+        A("请选择 LoRA 模型，或点击右侧 × 移除空白条目", "Select a LoRA model, or click × on the right to remove the empty entry");
+        A("当前 ComfyUI 缺少 LoraLoaderModelOnly 节点，请更新 ComfyUI 后再使用 LoRA", "This ComfyUI is missing the LoraLoaderModelOnly node; update ComfyUI before using LoRA");
+        A("未找到 LoRA 模型：{0}，请放入 models\\loras 后重新选择", "LoRA model not found: {0}. Put it in models\\loras and select it again");
+        A("文生图完成 · {0}s", "Text to Image completed · {0}s");
+        A("文生图失败：{0}", "Text to Image failed: {0}");
+        A("图生图完成 · {0}s", "Image to Image completed · {0}s");
+        A("图生图失败：{0}", "Image to Image failed: {0}");
+        A("文生图 · {0} × {1} · {2}", "Text to Image · {0} × {1} · {2}");
+        A("图生图 · {0} × {1} · {2}", "Image to Image · {0} × {1} · {2}");
         A("根据所选主模型自动识别 Turbo（8 步 · CFG 1.0）或 RAW（52 步 · CFG 3.5）", "Automatically detects Turbo (8 steps · CFG 1.0) or RAW (52 steps · CFG 3.5) from the selected main model");
         A("RAW 原版单边超过 1024 px 可能降低细节，建议切换到 Turbo 或降低分辨率", "RAW originals above 1024 px per side may lose detail; switch to Turbo or lower the resolution");
         A("采样参数", "Sampling");
@@ -937,7 +956,6 @@ public static class LocalizationCatalog
         A("模型目录中未找到模型，使用默认 Krea 2 模型文件名", "No models found in the models folder; using default Krea 2 model filenames");
         A("Krea 2 生成结果", "Krea 2 result");
         A("编辑 Krea 2 提示词", "Edit Krea 2 prompt");
-        A("文生图 · {0} × {1} · {2}", "Text to Image · {0} × {1} · {2}");
         A("小羊正在等待你的灵感", "The sheep is waiting for your idea");
         A("输入提示词，选择 Krea 2 模型后点击生成", "Enter a prompt, pick a Krea 2 model and click Generate");
         A("正在生成", "Generating");
@@ -948,9 +966,10 @@ public static class LocalizationCatalog
         A("不自动追加触发词", "No automatic trigger word");
 
         // ===== Krea 2 模型下载 =====
+        A("Krea 2（文生图 / 图生图 · Turbo / RAW · 多 LoRA）", "Krea 2 (Text to Image / Image to Image · Turbo / RAW · Multi-LoRA)");
+        A("主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；支持文生图与图生图（参考图重绘）。Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，LoRA 放 loras（可叠加多个，官方风格 LoRA 会自动追加触发词）。INT8 Turbo 套装约 17.7 GB。",
+            "Pick one version each of the main model and text encoder, plus Qwen-Image VAE. Supports text-to-image and img2img (reference redraw). Turbo: 8 steps · CFG 1.0 (1024–2048 px per side). RAW: 52 steps · CFG 3.5 (≤ 1024 px per side). Place the main model in diffusion_models, text encoder in text_encoders, VAE in vae, and LoRAs in loras (stack multiple; official style LoRAs append trigger words automatically). INT8 Turbo bundle is about 17.7 GB.");
         A("Krea 2（文生图 · Turbo / RAW · 风格 LoRA）", "Krea 2 (Text to Image · Turbo / RAW · Style LoRA)");
-        A("主模型、文本编码器各「任选 1 个版本」，再配 Qwen-Image VAE 即可；Turbo 推荐 8 步 · CFG 1.0（单边 1024–2048 px），RAW 原版推荐 52 步 · CFG 3.5（单边 ≤ 1024 px）。主模型放 diffusion_models，文本编码器放 text_encoders，VAE 放 vae，风格 LoRA 放 loras（可选，选中后自动追加触发词）。INT8 Turbo 套装约 17.7 GB。",
-            "Pick one version each of the main model and text encoder, plus Qwen-Image VAE. Turbo: 8 steps · CFG 1.0 (1024–2048 px per side). RAW: 52 steps · CFG 3.5 (≤ 1024 px per side). Place the main model in diffusion_models, text encoder in text_encoders, VAE in vae, and style LoRAs in loras (optional; the trigger word is appended automatically). INT8 Turbo bundle is about 17.7 GB.");
         A("任选 1 个版本；推荐 Turbo INT8 ConvRot（当前工作流默认，12.57 GB），显存有限可选 NVFP4，需要非蒸馏原版或高精度可选 RAW / BF16",
             "Pick one version; Turbo INT8 ConvRot recommended (workflow default, 12.57 GB), NVFP4 for limited VRAM, or RAW / BF16 for original non-distilled or high precision");
         A("Turbo INT8 ConvRot", "Turbo INT8 ConvRot");

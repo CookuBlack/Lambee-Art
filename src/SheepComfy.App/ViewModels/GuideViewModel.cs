@@ -137,7 +137,7 @@ public sealed class GuideViewModel : ViewModelBase
             Number = 3,
             Title = Loc.T("选择创作工具"),
             Subtitle = Loc.T("左侧导航与分组"),
-            Description = Loc.T("左侧导航按「创作工具」和「系统」分组：Moss 适合通用图像创作与编辑，Qwen / Z-Image / Ideogram 4.6 / Krea 2 侧重文生图，Anima 支持二次元与 3D 视角，Kandinsky、面部修复与 SeedVR2 用于放大和修复。"),
+            Description = Loc.T("左侧导航按「创作工具」和「系统」分组：Moss 适合通用图像创作与编辑，Qwen / Z-Image / Ideogram 4.6 侧重文生图，Krea 2 支持文生图与图生图（多 LoRA 叠加），Anima 支持二次元与 3D 视角，Kandinsky、面部修复与 SeedVR2 用于放大和修复。"),
             Points = new[]
             {
                 Point("悬停展开", "鼠标移入导航栏即可展开，点击图钉可让它固定常驻"),

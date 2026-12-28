@@ -14,6 +14,7 @@
   <a href="#"><img src="https://img.shields.io/badge/UI-WPF%20%2F%20XAML-E14B45?style=flat-square" alt="WPF" /></a>
   <a href="#"><img src="https://img.shields.io/badge/backend-ComfyUI-2C3E50?style=flat-square" alt="ComfyUI" /></a>
   <a href="#"><img src="https://img.shields.io/badge/version-1.0.0-E14B45?style=flat-square" alt="Version" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-E14B45?style=flat-square" alt="License: PolyForm Noncommercial 1.0.0" /></a>
   <a href="#"><img src="https://img.shields.io/badge/offline%20installer-80%20MB-6b7280?style=flat-square" alt="Installer" /></a>
 </p>
 
@@ -356,7 +357,19 @@ showcase/                      # 界面设计展示页
 
 ## 📄 许可与致谢
 
-- 本仓库目前为公开源码，**未声明特定开源许可证**；如需商用、二次分发或衍生作品，请先联系作者。
+本项目采用 **[PolyForm Noncommercial License 1.0.0](LICENSE)**（禁止商用许可），完整条款见 [`LICENSE`](LICENSE)。
+
+| 使用场景 | 是否允许 |
+| --- | --- |
+| 个人学习、研究、实验、业余项目、私人娱乐 | ✅ 允许 |
+| 学校、慈善机构、公共科研机构、政府机构等非营利使用 | ✅ 允许 |
+| 复制、修改、二次创作、非商业分发（须附带许可文本） | ✅ 允许 |
+| 任何商业用途：出售、商业产品 / 服务集成、付费代部署、企业内部商业运营等 | ❌ 禁止 |
+| 二次分发时移除 `LICENSE` 与 `Required Notice` 声明 | ❌ 禁止 |
+
+> **需要商业授权？** 请通过 GitHub [@CookuBlack](https://github.com/CookuBlack) 联系作者获取单独的商业许可。
+> 第三方模型、工作流与 ComfyUI 等遵循各自原作者的许可条款，使用前请自行确认。
+
 - 感谢 [ComfyUI](https://github.com/comfyanonymous/ComfyUI) 及所有开放权重模型与工作流作者。
 
 <p align="center">

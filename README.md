@@ -108,7 +108,7 @@
 - **启动体验**：启动动画小窗平滑过渡到首页。
 - **统一圆角 / 动效体系**：全局圆角规范（窗口 20 / 卡片 18 / 控件 11 / 小件 8 / 胶囊高度一半），窗口缩放落位、视图切换弹簧位移、主题切换圆形揭示等克制动效。
 - **使用时长统计**：首页展示累计使用时间。
-- **GitHub 与「关于」**：标题栏常驻 **GitHub · Star** 按钮直达官方仓库；**设置 → 关于** 页展示作者、版本、许可、版权指纹与「打开仓库 / 点个 Star」入口。
+- **GitHub 与「关于」**：标题栏常驻 **GitHub · Star** 按钮直达官方仓库；**设置 → 关于** 页展示作者、版本、许可、版权指纹与仓库入口。
 
 ---
 
@@ -417,5 +417,5 @@ showcase/                      # 界面设计展示页
 </p>
 
 <p align="center">
-  <sub>如果 Lambee Art 对你有帮助，欢迎到 <a href="https://github.com/CookuBlack/Lambee-Art">GitHub 仓库</a> 点一个 ⭐ Star 支持一下小羊仔～<br/>软件内入口：标题栏「GitHub · Star」按钮，或「设置 → 关于」页的「点个 Star」。</sub>
+  <sub>源码、版本更新与问题反馈都在 <a href="https://github.com/CookuBlack/Lambee-Art">GitHub 仓库</a>。<br/>软件内入口：标题栏的 GitHub 按钮，或「设置 → 关于」页。</sub>
 </p>

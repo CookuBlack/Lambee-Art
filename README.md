@@ -14,9 +14,10 @@
   <a href="#"><img src="https://img.shields.io/badge/UI-WPF%20%2F%20XAML-E14B45?style=flat-square" alt="WPF" /></a>
   <a href="#"><img src="https://img.shields.io/badge/backend-ComfyUI-2C3E50?style=flat-square" alt="ComfyUI" /></a>
   <a href="#"><img src="https://img.shields.io/badge/version-1.0.0-E14B45?style=flat-square" alt="Version" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-E14B45?style=flat-square" alt="License: PolyForm Noncommercial 1.0.0" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Lambee%20Art%20Source--Available%201.0-E14B45?style=flat-square" alt="License: Lambee Art Source-Available License 1.0" /></a>
   <a href="https://github.com/CookuBlack"><img src="https://img.shields.io/badge/author-Cooku%20Black-E14B45?style=flat-square" alt="Author: Cooku Black" /></a>
   <a href="https://github.com/CookuBlack/Lambee-Art"><img src="https://img.shields.io/github/stars/CookuBlack/Lambee-Art?style=flat-square&color=E14B45&logo=github&label=GitHub%20Stars" alt="GitHub Stars" /></a>
+  <a href="https://cookublack.github.io/Lambee-Art/"><img src="https://img.shields.io/badge/website-在线展示页-E14B45?style=flat-square&logo=githubpages&logoColor=white" alt="Website" /></a>
   <a href="#"><img src="https://img.shields.io/badge/offline%20installer-80%20MB-6b7280?style=flat-square" alt="Installer" /></a>
 </p>
 
@@ -377,18 +378,21 @@ showcase/                      # 界面设计展示页
 
 ## 📄 许可与致谢
 
-本项目采用 **[PolyForm Noncommercial License 1.0.0](LICENSE)**（禁止商用许可），完整条款见 [`LICENSE`](LICENSE)。
+本项目采用 **[Lambee Art Source-Available License 1.0](LICENSE)**（源码可用许可）：**软件产出物可以商用，但软件本体禁止倒卖或商业化再分发**。完整条款见 [`LICENSE`](LICENSE)。
+
+> 该许可允许商业使用软件产出，但限制软件本体的转售与商业化再分发，因此属于 **source-available（源码可用）** 许可，而不是 OSI 定义下的传统开源许可证。
 
 | 使用场景 | 是否允许 |
 | --- | --- |
-| 个人学习、研究、实验、业余项目、私人娱乐 | ✅ 允许 |
-| 学校、慈善机构、公共科研机构、政府机构等非营利使用 | ✅ 允许 |
-| 复制、修改、二次创作、非商业分发（须附带许可文本） | ✅ 允许 |
-| 任何商业用途：出售、商业产品 / 服务集成、付费代部署、企业内部商业运营等 | ❌ 禁止 |
-| 二次分发时移除 `LICENSE` 与 `Required Notice` 声明 | ❌ 禁止 |
+| 使用软件生成图片、视频等产出物，包括用于商业项目、广告、客户交付或出售产出物 | ✅ 允许 |
+| 个人学习、研究、实验、业余项目与内部业务使用 | ✅ 允许 |
+| 复制、修改源码用于自己使用，或非商业分享（须保留许可、署名与版权指纹） | ✅ 允许 |
+| 出售、转售、出租、再许可软件本体或修改版 | ❌ 禁止 |
+| 将软件本体打包进付费产品、付费服务、付费模板包或付费托管服务，并以软件为主要价值 | ❌ 禁止 |
+| 移除 `LICENSE`、`Required Notice`、作者署名或版权指纹 | ❌ 禁止 |
 
-> **需要商业授权？** 请通过 GitHub [@CookuBlack](https://github.com/CookuBlack) 联系作者获取单独的商业许可。
-> 第三方模型、工作流与 ComfyUI 等遵循各自原作者的许可条款，使用前请自行确认。
+> **软件商业再分发 / 倒卖授权？** 请通过 GitHub [@CookuBlack](https://github.com/CookuBlack) 联系作者获取单独书面许可。
+> 软件产出物的商用不受本许可限制，但第三方模型、工作流与 ComfyUI 等仍遵循各自原作者的许可条款；例如 Ideogram 4.6 权重为非商用许可，使用该模型生成的产出物请遵守其条款。
 
 ### 🧬 版权指纹（可追溯原作者）
 
@@ -397,13 +401,13 @@ showcase/                      # 界面设计展示页
 | 作者 | **Cooku Black**（GitHub：[@CookuBlack](https://github.com/CookuBlack)） |
 | 唯一官方仓库 | <https://github.com/CookuBlack/Lambee-Art> |
 | 版权声明 | `Copyright (c) 2026 Cooku Black. All rights reserved.` |
-| **项目主指纹** | **`LA-ED36-0D2C-FB92-47A5`** |
+| **项目主指纹** | **`LA-9FA9-2A92-4755-DE14`** |
 
 即使源码被改名、搬移或二次分发，仍可通过以下四层指纹追溯到原作者：
 
 - **源码文件头**：`src/` 与 `installer/` 下全部 215 个 `.cs` / `.xaml` / `.csproj` 文件均带版权声明与逐文件指纹 `Author fingerprint: LA-XXXX-XXXX-XXXX`（算法：`SHA-256("Lambee Art|Cooku Black|CookuBlack|" + 相对路径)` 前 12 位十六进制）；
 - **程序集元数据**：`LambeeArt.exe`、`SheepComfy.Core.dll`、插件、安装器与卸载器均写入 `Company` / `Copyright` / `RepositoryUrl` 以及 `AssemblyMetadata`（`Author`、`AuthorUrl`、`RepositoryUrl`、`License`、`CopyrightFingerprint`），Windows 文件属性「详细信息」中同样可见 **Cooku Black** 的版权信息；
-- **零宽字符隐形水印**：`CookuBlack|Lambee-Art|2026|PolyForm-Noncommercial-1.0.0` 以 `U+200B/U+200C/U+2060` 编码后静态编译进 `SheepComfy.Core.dll` 的字符串堆，并在应用启动时写入资源 `LambeeArt.Provenance`，可用 `WorkFingerprint.DecodeInvisible` 解码；
+- **零宽字符隐形水印**：`CookuBlack|Lambee-Art|2026|Lambee-Art-Source-Available-1.0` 以 `U+200B/U+200C/U+2060` 编码后静态编译进 `SheepComfy.Core.dll` 的字符串堆，并在应用启动时写入资源 `LambeeArt.Provenance`，可用 `WorkFingerprint.DecodeInvisible` 解码；
 - **界面与文档**：软件「设置 → 关于」页公开展示作者、许可与主指纹；完整算法、校验脚本与清单见 [`docs/COPYRIGHT-FINGERPRINTS.md`](docs/COPYRIGHT-FINGERPRINTS.md) 与 [`docs/copyright-fingerprints.json`](docs/copyright-fingerprints.json)。
 
 - 感谢 [ComfyUI](https://github.com/comfyanonymous/ComfyUI) 及所有开放权重模型与工作流作者。

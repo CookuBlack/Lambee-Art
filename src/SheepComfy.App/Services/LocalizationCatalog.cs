@@ -1,7 +1,7 @@
 // ============================================================================
 //  Lambee Art · 羊仔本地 AI 创作台
 //  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
-//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Licensed under the Lambee Art Source-Available License 1.0 — output commercial use allowed; software resale prohibited.
 //  Author fingerprint: LA-A634-CBAA-391D  ·  CookuBlack  ·  Lambee Art
 // ============================================================================
 namespace SheepComfy.App.Services;
@@ -135,13 +135,13 @@ public static class LocalizationCatalog
         A("GitHub 仓库 · Star", "GitHub repository · Star");
         A("GitHub 仓库", "GitHub repository");
         A("GitHub 开源仓库", "GitHub repository");
-        A("禁止商用", "Noncommercial only");
+        A("产出可商用", "Commercial outputs allowed");
         A("版本 ", "Version ");
         A("作者", "Author");
         A("作者与版权", "Author & copyright");
         A("版权声明", "Copyright");
-        A("开源许可", "License");
-        A(" · 仅限非商业用途", " · Noncommercial use only");
+        A("使用许可", "License");
+        A(" · 产出可商用，禁止倒卖软件本体", " · Commercial outputs allowed; resale of the software is prohibited");
         A("版权指纹", "Fingerprint");
         A("喜欢 Lambee Art？去 GitHub 点个 Star 支持作者持续更新。",
             "Enjoying Lambee Art? Give it a Star on GitHub to support future updates.");
@@ -156,8 +156,8 @@ public static class LocalizationCatalog
             "Project master fingerprint: source headers, assembly metadata and the runtime invisible watermark all carry the same author fingerprint");
         A("源码文件头、程序集元数据与运行期隐形水印均内嵌同一作者指纹（CookuBlack · Lambee Art），即使代码被改名或二次分发也可据此追溯原作者。",
             "Source headers, assembly metadata and the runtime invisible watermark all embed the same author fingerprint (CookuBlack · Lambee Art), so the original author can still be traced even if the code is renamed or redistributed.");
-        A("感谢 ComfyUI 与所有开放权重模型、工作流的作者 · 本软件仅供非商业用途",
-            "Thanks to ComfyUI and all open-weights model and workflow authors · This software is for noncommercial use only");
+        A("感谢 ComfyUI 与所有开放权重模型、工作流的作者 · 软件产出可用于商业用途，软件本体禁止倒卖",
+            "Thanks to ComfyUI and all open-weights model and workflow authors · Outputs may be used commercially; resale of the software itself is prohibited");
         A("外观", "Appearance");
         A("跟随系统", "Follow system");
         A("深色 · 纯灰质感", "Dark · Pure gray");

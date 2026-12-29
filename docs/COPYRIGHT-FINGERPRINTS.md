@@ -9,15 +9,15 @@
 | 产品 | **Lambee Art · 羊仔本地 AI 创作台** |
 | 作者 | **Cooku Black**（GitHub：[@CookuBlack](https://github.com/CookuBlack)） |
 | 唯一官方仓库 | <https://github.com/CookuBlack/Lambee-Art> |
-| 许可 | PolyForm Noncommercial License 1.0.0（**禁止商用**，见 [`LICENSE`](../LICENSE)） |
+| 许可 | Lambee Art Source-Available License 1.0（**产出可商用，软件本体禁止倒卖**，见 [`LICENSE`](../LICENSE)） |
 | 版权声明 | `Copyright (c) 2026 Cooku Black. All rights reserved.` |
-| **项目主指纹** | **`LA-ED36-0D2C-FB92-47A5`** |
+| **项目主指纹** | **`LA-9FA9-2A92-4755-DE14`** |
 
 主指纹算法（与 [`WorkFingerprint.cs`](../src/SheepComfy.Core/WorkFingerprint.cs) 中的常量一致）：
 
 ```text
-SHA-256("Lambee Art|Cooku Black|CookuBlack|https://github.com/CookuBlack/Lambee-Art|PolyForm Noncommercial License 1.0.0|2026")
-取前 16 位十六进制 → LA-ED36-0D2C-FB92-47A5
+SHA-256("Lambee Art|Cooku Black|CookuBlack|https://github.com/CookuBlack/Lambee-Art|Lambee Art Source-Available License 1.0|2026")
+取前 16 位十六进制 → LA-9FA9-2A92-4755-DE14
 ```
 
 ## 五层版权指纹
@@ -30,7 +30,7 @@ SHA-256("Lambee Art|Cooku Black|CookuBlack|https://github.com/CookuBlack/Lambee-
 // ============================================================================
 //  Lambee Art · 羊仔本地 AI 创作台
 //  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
-//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Licensed under the Lambee Art Source-Available License 1.0 — output commercial use allowed; software resale prohibited.
 //  Author fingerprint: LA-F2B8-8D84-103E  ·  CookuBlack  ·  Lambee Art
 // ============================================================================
 ```
@@ -56,8 +56,8 @@ SHA-256("Lambee Art|Cooku Black|CookuBlack|" + 相对仓库根目录、正斜杠
 | `Author` | `Cooku Black (CookuBlack)` |
 | `AuthorUrl` | `https://github.com/CookuBlack` |
 | `RepositoryUrl` | `https://github.com/CookuBlack/Lambee-Art` |
-| `License` | `PolyForm Noncommercial License 1.0.0 (no commercial use)` |
-| `CopyrightFingerprint` | `LA-ED36-0D2C-FB92-47A5` |
+| `License` | `Lambee Art Source-Available License 1.0 (outputs may be used commercially; software resale prohibited)` |
+| `CopyrightFingerprint` | `LA-9FA9-2A92-4755-DE14` |
 
 在 Windows 资源管理器中右键 `LambeeArt.exe` → 属性 → 详细信息，也能看到作者（Cooku Black）、版权声明与仓库地址。
 
@@ -66,22 +66,22 @@ SHA-256("Lambee Art|Cooku Black|CookuBlack|" + 相对仓库根目录、正斜杠
 `WorkFingerprint` 把以下载荷编码为零宽字符序列（`U+200B` = 0，`U+200C` = 1，`U+2060` = 字符分隔符）：
 
 ```text
-CookuBlack|Lambee-Art|2026|PolyForm-Noncommercial-1.0.0
+CookuBlack|Lambee-Art|2026|Lambee-Art-Source-Available-1.0
 ```
 
 - **静态**：以 C# 字符串常量编译进 `SheepComfy.Core.dll` 的字符串堆（`WorkFingerprint.StaticInvisibleMark`），可直接在二进制中检索到这段不可见字符；
-- **运行期**：应用启动时写入 WPF 资源 `LambeeArt.Provenance`（另有 `LambeeArt.CopyrightFingerprint = LA-ED36-0D2C-FB92-47A5`），可用 `WorkFingerprint.DecodeInvisible(...)` 还原为上面的明文载荷。
+- **运行期**：应用启动时写入 WPF 资源 `LambeeArt.Provenance`（另有 `LambeeArt.CopyrightFingerprint = LA-9FA9-2A92-4755-DE14`），可用 `WorkFingerprint.DecodeInvisible(...)` 还原为上面的明文载荷。
 
 即使有人删除源码文件头、改掉程序集名称，二进制里的隐形水印与程序集元数据仍可解码出作者账号、仓库名与许可类型。
 
 ### 4. 软件界面展示
 
 - **标题栏**：左上角品牌名旁的 **GitHub · Star** 按钮直达官方仓库；
-- **设置 → 关于**：展示作者 `Cooku Black (@CookuBlack)`、版权声明、许可、项目主指纹 `LA-ED36-0D2C-FB92-47A5`，以及「打开仓库 / 点个 Star」按钮。
+- **设置 → 关于**：展示作者 `Cooku Black (@CookuBlack)`、版权声明、许可、项目主指纹 `LA-9FA9-2A92-4755-DE14`，以及「打开仓库 / 点个 Star」按钮。
 
 ### 5. 仓库文档与许可
 
-- [`LICENSE`](../LICENSE)：PolyForm Noncommercial License 1.0.0 全文 + `Required Notice: Copyright (c) 2026 Cooku Black ...`；
+- [`LICENSE`](../LICENSE)：Lambee Art Source-Available License 1.0 全文 + `Required Notice: Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack/Lambee-Art)`；
 - [`README.md`](../README.md)：徽章、许可说明与 Star 引导；
 - 本文件与 [`copyright-fingerprints.json`](copyright-fingerprints.json)。
 
@@ -101,7 +101,7 @@ $hex = [Convert]::ToHexString($sha).Substring(0, 12)
 $asm = [System.Reflection.Assembly]::LoadFrom(".\src\SheepComfy.App\bin\Release\net8.0-windows\SheepComfy.Core.dll")
 $asm.GetCustomAttributes([System.Reflection.AssemblyMetadataAttribute], $false) | Format-Table Key, Value
 
-# 3）解码零宽字符隐形水印 → CookuBlack|Lambee-Art|2026|PolyForm-Noncommercial-1.0.0
+# 3）解码零宽字符隐形水印 → CookuBlack|Lambee-Art|2026|Lambee-Art-Source-Available-1.0
 $t = $asm.GetType("SheepComfy.Core.WorkFingerprint")
 $mark = $t.GetProperty("InvisibleMark").GetValue($null)
 $t.GetMethod("DecodeInvisible").Invoke($null, @($mark))
@@ -123,7 +123,7 @@ foreach ($p in $m.files.PSObject.Properties) {
 
 如果有人拿走了代码或程序却删掉了版权信息，可以：
 
-1. 在可疑文件 / 二进制中搜索关键词 `CookuBlack`、`Cooku Black`、`Lambee-Art`、`LA-ED36-0D2C-FB92-47A5`；
+1. 在可疑文件 / 二进制中搜索关键词 `CookuBlack`、`Cooku Black`、`Lambee-Art`、`LA-9FA9-2A92-4755-DE14`；
 2. 在二进制中搜索连续零宽字符（`U+200B/U+200C/U+2060`），用 `WorkFingerprint.DecodeInvisible` 解码；
 3. 计算可疑源码文件的逐文件指纹并与 [`copyright-fingerprints.json`](copyright-fingerprints.json) 比对；
 4. 核对 `SheepComfy.Core` / `LambeeArt` 程序集的 `AssemblyMetadata`（`Author`、`RepositoryUrl`、`CopyrightFingerprint`）。

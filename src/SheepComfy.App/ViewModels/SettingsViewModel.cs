@@ -1,7 +1,7 @@
 // ============================================================================
 //  Lambee Art · 羊仔本地 AI 创作台
 //  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
-//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Licensed under the Lambee Art Source-Available License 1.0 — output commercial use allowed; software resale prohibited.
 //  Author fingerprint: LA-6FF1-4379-118A  ·  CookuBlack  ·  Lambee Art
 // ============================================================================
 using System.Collections.ObjectModel;
@@ -40,7 +40,7 @@ public sealed class SettingsViewModel : ViewModelBase
     /// <summary>版权声明原文。</summary>
     public string CopyrightDisplay => WorkFingerprint.CopyrightNotice;
 
-    /// <summary>许可名称（禁止商用）。</summary>
+    /// <summary>许可名称（产出可商用，禁止倒卖软件本体）。</summary>
     public string LicenseDisplay => WorkFingerprint.LicenseName;
 
     /// <summary>项目主指纹，用于追溯原作者。</summary>

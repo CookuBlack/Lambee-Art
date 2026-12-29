@@ -21,6 +21,7 @@ output/
 # Showcase generated HTML (self-contained, embeds base64 assets — rebuild with showcase/build.py)
 showcase/index.html
 showcase/lambee-showcase.html
+showcase/lambee-standalone.html
 
 # IDE / editor
 .vs/

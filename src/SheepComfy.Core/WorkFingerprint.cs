@@ -1,7 +1,7 @@
 // ============================================================================
 //  Lambee Art · 羊仔本地 AI 创作台
 //  Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
-//  Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+//  Licensed under the Lambee Art Source-Available License 1.0 — output commercial use allowed; software resale prohibited.
 //  Author fingerprint: LA-13C0-702C-568E  ·  CookuBlack  ·  Lambee Art
 // ============================================================================
 using System.Reflection;
@@ -37,11 +37,11 @@ public static class WorkFingerprint
     /// <summary>项目唯一官方仓库地址。</summary>
     public const string RepositoryUrl = "https://github.com/CookuBlack/Lambee-Art";
 
-    /// <summary>许可名称（禁止商用）。</summary>
-    public const string LicenseName = "PolyForm Noncommercial License 1.0.0";
+    /// <summary>许可名称（允许产出商用，禁止倒卖软件本身）。</summary>
+    public const string LicenseName = "Lambee Art Source-Available License 1.0";
 
-    /// <summary>许可官方地址。</summary>
-    public const string LicenseUrl = "https://polyformproject.org/licenses/noncommercial/1.0.0";
+    /// <summary>许可全文地址。</summary>
+    public const string LicenseUrl = "https://github.com/CookuBlack/Lambee-Art/blob/main/LICENSE";
 
     /// <summary>版权年份。</summary>
     public const string CopyrightYear = "2026";
@@ -50,17 +50,17 @@ public static class WorkFingerprint
     public const string CopyrightNotice = "Copyright (c) 2026 Cooku Black. All rights reserved.";
 
     /// <summary>
-    /// 项目主指纹：SHA-256("Lambee Art|Cooku Black|CookuBlack|https://github.com/CookuBlack/Lambee-Art|PolyForm Noncommercial License 1.0.0|2026") 前 16 位十六进制。
+    /// 项目主指纹：SHA-256("Lambee Art|Cooku Black|CookuBlack|https://github.com/CookuBlack/Lambee-Art|Lambee Art Source-Available License 1.0|2026") 前 16 位十六进制。
     /// 出现在程序集元数据、界面「关于」页与文档中，是最小可追溯标识。
     /// </summary>
-    public const string MasterFingerprint = "LA-ED36-0D2C-FB92-47A5";
+    public const string MasterFingerprint = "LA-9FA9-2A92-4755-DE14";
 
     /// <summary>逐文件指纹算法说明（与 docs/COPYRIGHT-FINGERPRINTS.md 保持一致）。</summary>
     public const string FileFingerprintAlgorithm =
         "SHA-256(\"Lambee Art|Cooku Black|CookuBlack|\" + relativePath)[0..12] → LA-XXXX-XXXX-XXXX";
 
     /// <summary>隐形水印载荷（ASCII），经零宽字符编码后内嵌到程序集与运行期资源中。</summary>
-    private const string WatermarkPayload = "CookuBlack|Lambee-Art|2026|PolyForm-Noncommercial-1.0.0";
+    private const string WatermarkPayload = "CookuBlack|Lambee-Art|2026|Lambee-Art-Source-Available-1.0";
 
     // 零宽字符表：U+200B=0，U+200C=1，U+2060=字符分隔符。肉眼与常规字符串比较均不可见，但可无损解码。
     private const char ZeroBit = '\u200B';
@@ -97,34 +97,37 @@ public static class WorkFingerprint
         "\u200B\u200B\u200C\u200C\u200B\u200B\u200C\u200B\u2060" +  // 25 2
         "\u200B\u200B\u200C\u200C\u200B\u200C\u200C\u200B\u2060" +  // 26 6
         "\u200B\u200C\u200C\u200C\u200C\u200C\u200B\u200B\u2060" +  // 27 |
-        "\u200B\u200C\u200B\u200C\u200B\u200B\u200B\u200B\u2060" +  // 28 P
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200C\u200C\u2060" +  // 29 o
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200B\u200B\u2060" +  // 30 l
-        "\u200B\u200C\u200C\u200C\u200C\u200B\u200B\u200C\u2060" +  // 31 y
-        "\u200B\u200C\u200B\u200B\u200B\u200C\u200C\u200B\u2060" +  // 32 F
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200C\u200C\u2060" +  // 33 o
-        "\u200B\u200C\u200C\u200C\u200B\u200B\u200C\u200B\u2060" +  // 34 r
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 35 m
-        "\u200B\u200B\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 36 -
-        "\u200B\u200C\u200B\u200B\u200C\u200C\u200C\u200B\u2060" +  // 37 N
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200C\u200C\u2060" +  // 38 o
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200C\u200B\u2060" +  // 39 n
-        "\u200B\u200C\u200C\u200B\u200B\u200B\u200C\u200C\u2060" +  // 40 c
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200C\u200C\u2060" +  // 41 o
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 42 m
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 43 m
+        "\u200B\u200C\u200B\u200B\u200C\u200C\u200B\u200B\u2060" +  // 28 L
+        "\u200B\u200C\u200C\u200B\u200B\u200B\u200B\u200C\u2060" +  // 29 a
+        "\u200B\u200C\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 30 m
+        "\u200B\u200C\u200C\u200B\u200B\u200B\u200C\u200B\u2060" +  // 31 b
+        "\u200B\u200C\u200C\u200B\u200B\u200C\u200B\u200C\u2060" +  // 32 e
+        "\u200B\u200C\u200C\u200B\u200B\u200C\u200B\u200C\u2060" +  // 33 e
+        "\u200B\u200B\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 34 -
+        "\u200B\u200C\u200B\u200B\u200B\u200B\u200B\u200C\u2060" +  // 35 A
+        "\u200B\u200C\u200C\u200C\u200B\u200B\u200C\u200B\u2060" +  // 36 r
+        "\u200B\u200C\u200C\u200C\u200B\u200C\u200B\u200B\u2060" +  // 37 t
+        "\u200B\u200B\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 38 -
+        "\u200B\u200C\u200B\u200C\u200B\u200B\u200C\u200C\u2060" +  // 39 S
+        "\u200B\u200C\u200C\u200B\u200C\u200C\u200C\u200C\u2060" +  // 40 o
+        "\u200B\u200C\u200C\u200C\u200B\u200C\u200B\u200C\u2060" +  // 41 u
+        "\u200B\u200C\u200C\u200C\u200B\u200B\u200C\u200B\u2060" +  // 42 r
+        "\u200B\u200C\u200C\u200B\u200B\u200B\u200C\u200C\u2060" +  // 43 c
         "\u200B\u200C\u200C\u200B\u200B\u200C\u200B\u200C\u2060" +  // 44 e
-        "\u200B\u200C\u200C\u200C\u200B\u200B\u200C\u200B\u2060" +  // 45 r
-        "\u200B\u200C\u200C\u200B\u200B\u200B\u200C\u200C\u2060" +  // 46 c
-        "\u200B\u200C\u200C\u200B\u200C\u200B\u200B\u200C\u2060" +  // 47 i
+        "\u200B\u200B\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 45 -
+        "\u200B\u200C\u200B\u200B\u200B\u200B\u200B\u200C\u2060" +  // 46 A
+        "\u200B\u200C\u200C\u200C\u200B\u200C\u200C\u200B\u2060" +  // 47 v
         "\u200B\u200C\u200C\u200B\u200B\u200B\u200B\u200C\u2060" +  // 48 a
-        "\u200B\u200C\u200C\u200B\u200C\u200C\u200B\u200B\u2060" +  // 49 l
-        "\u200B\u200B\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 50 -
-        "\u200B\u200B\u200C\u200C\u200B\u200B\u200B\u200C\u2060" +  // 51 1
-        "\u200B\u200B\u200C\u200B\u200C\u200C\u200C\u200B\u2060" +  // 52 .
-        "\u200B\u200B\u200C\u200C\u200B\u200B\u200B\u200B\u2060" +  // 53 0
-        "\u200B\u200B\u200C\u200B\u200C\u200C\u200C\u200B\u2060" +  // 54 .
-        "\u200B\u200B\u200C\u200C\u200B\u200B\u200B\u200B\u2060";  // 55 0
+        "\u200B\u200C\u200C\u200B\u200C\u200B\u200B\u200C\u2060" +  // 49 i
+        "\u200B\u200C\u200C\u200B\u200C\u200C\u200B\u200B\u2060" +  // 50 l
+        "\u200B\u200C\u200C\u200B\u200B\u200B\u200B\u200C\u2060" +  // 51 a
+        "\u200B\u200C\u200C\u200B\u200B\u200B\u200C\u200B\u2060" +  // 52 b
+        "\u200B\u200C\u200C\u200B\u200C\u200C\u200B\u200B\u2060" +  // 53 l
+        "\u200B\u200C\u200C\u200B\u200B\u200C\u200B\u200C\u2060" +  // 54 e
+        "\u200B\u200B\u200C\u200B\u200C\u200C\u200B\u200C\u2060" +  // 55 -
+        "\u200B\u200B\u200C\u200C\u200B\u200B\u200B\u200C\u2060" +  // 56 1
+        "\u200B\u200B\u200C\u200B\u200C\u200C\u200C\u200B\u2060" +  // 57 .
+        "\u200B\u200B\u200C\u200C\u200B\u200B\u200B\u200B\u2060" ;  // 58 0
 
     /// <summary>零宽字符隐形水印：编码了作者账号、仓库名、年份与许可信息，可在二进制或运行期资源中检索并解码。</summary>
     public static string InvisibleMark => StaticInvisibleMark;

@@ -1,7 +1,7 @@
 <!-- ============================================================================
      Lambee Art · 羊仔本地 AI 创作台
      Copyright (c) 2026 Cooku Black (https://github.com/CookuBlack). All rights reserved.
-     Licensed under the PolyForm Noncommercial License 1.0.0 — commercial use prohibited.
+     Licensed under the Lambee Art Source-Available License 1.0 — output commercial use allowed; software resale prohibited.
      Author fingerprint: LA-67C8-41DD-21BF  ·  CookuBlack  ·  Lambee Art
      ============================================================================ -->
 <UserControl x:Class="SheepComfy.App.Views.SettingsView"
@@ -944,7 +944,7 @@
                                                Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                                     <Border CornerRadius="8" Padding="8,3" Margin="10,0,0,0"
                                             Background="{DynamicResource AccentSoft}" VerticalAlignment="Center">
-                                        <TextBlock Text="禁止商用" FontSize="10.5" FontWeight="SemiBold"
+                                        <TextBlock Text="产出可商用" FontSize="10.5" FontWeight="SemiBold"
                                                    Foreground="{DynamicResource Accent}"/>
                                     </Border>
                                 </StackPanel>
@@ -1036,11 +1036,11 @@
                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding CopyrightDisplay}" FontSize="12.5"
                                            Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,9" TextWrapping="Wrap"/>
 
-                                <TextBlock Grid.Row="2" Grid.Column="0" Text="开源许可" Style="{StaticResource TextCaption}"
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="使用许可" Style="{StaticResource TextCaption}"
                                            Foreground="{DynamicResource TextTertiary}" Margin="2,0,0,9"/>
                                 <TextBlock Grid.Row="2" Grid.Column="1" FontSize="12.5"
                                            Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,9" TextWrapping="Wrap">
-                                    <Run Text="{Binding LicenseDisplay, Mode=OneWay}"/><Run Text=" · 仅限非商业用途"/>
+                                    <Run Text="{Binding LicenseDisplay, Mode=OneWay}"/><Run Text=" · 产出可商用，禁止倒卖软件本体"/>
                                 </TextBlock>
 
                                 <TextBlock Grid.Row="3" Grid.Column="0" Text="版权指纹" Style="{StaticResource TextCaption}"
@@ -1059,7 +1059,7 @@
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Text="感谢 ComfyUI 与所有开放权重模型、工作流的作者 · 本软件仅供非商业用途"
+                    <TextBlock Text="感谢 ComfyUI 与所有开放权重模型、工作流的作者 · 软件产出可用于商业用途，软件本体禁止倒卖"
                                Style="{StaticResource TextCaption}" Foreground="{DynamicResource TextTertiary}"
                                HorizontalAlignment="Center" Margin="0,2,0,0"/>
                 </StackPanel>

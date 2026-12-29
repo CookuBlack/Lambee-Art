@@ -1,909 +1,13 @@
 <!doctype html>
-<html lang="zh"><head><meta charset="utf-8">
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src 'self' file: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="description" content="Lambee Art（羊仔本地 AI 创作台）：基于 ComfyUI 的 Windows 本地 AI 画图客户端。文生图、图生图、局部重绘、扩图、放大都有现成页面，模型和图都放在自己电脑上。">
+<meta name="theme-color" content="#F4EFE4">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' blob:; worker-src 'self' blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Lambee Art · 羊仔本地 AI 创作台</title>
+<link rel="icon" href="images/logo.png" type="image/png">
 <style>
-:root{color-scheme:light dark;--background:light-dark(#fff,#202221);--foreground:light-dark(#222,#eee);--muted:light-dark(#eee,#333);--muted-foreground:light-dark(#666,#aaa);--border:light-dark(#ddd,#555);--primary:light-dark(#315e49,#99c9ab);--primary-foreground:light-dark(#fff,#152b1e)}
-body{margin:0 auto;padding:20px;max-width:1024px;background:var(--background);color:var(--foreground);font:14px/1.5 system-ui;overflow-wrap:anywhere}*{box-sizing:border-box}
-#raccoon-export-controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px}#raccoon-export-controls:empty{display:none}
-#raccoon-export-controls label{display:grid;gap:6px}input,select,button{font:inherit;max-width:100%}button,select{cursor:pointer}
-</style><script>/* Local export adapter: memory-only state and DOM controls, with no application bridge. */
-(() => {
-  const handlers = new Set();
-  window.RaccoonHost = {
-    language: document.documentElement.lang,
-    snapshot: { data: null, design: {} },
-    subscribe(fn) {
-      handlers.add(fn);
-      return () => handlers.delete(fn);
-    },
-    send(message) {
-      if (message.type !== 'design-register') return;
-      const panel = document.getElementById('raccoon-export-controls');
-      if (!panel) return;
-      panel.replaceChildren();
-      for (const field of message.fields) {
-        const label = document.createElement('label');
-        const caption = document.createElement('span');
-        caption.textContent = field.label;
-        const control = document.createElement(field.kind === 'select' ? 'select' : 'input');
-        if (field.kind === 'select') {
-          field.options.forEach(value => {
-            const option = document.createElement('option');
-            option.textContent = option.value = value;
-            control.append(option);
-          });
-        } else {
-          control.type = { range: 'range', color: 'color', toggle: 'checkbox' }[field.kind];
-          if (field.kind === 'range') {
-            control.min = field.min;
-            control.max = field.max;
-            control.step = field.step;
-          }
-          if (field.kind === 'toggle') control.checked = field.value;
-        }
-        control.value = String(field.value);
-        control.onchange = () =>
-          handlers.forEach(fn =>
-            fn({
-              type: 'design-change',
-              id: field.id,
-              value:
-                field.kind === 'toggle'
-                  ? control.checked
-                  : field.kind === 'range'
-                    ? Number(control.value)
-                    : control.value,
-            }),
-          );
-        label.append(caption, control);
-        panel.append(label);
-      }
-    },
-  };
-})();
-</script></head><body><div id="raccoon-export-controls"></div><style>/* Raccoon conversation primitives. Published with each immutable fragment. */
-[hidden] {
-  display: none !important;
-}
-.rv-variants {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 16px 0;
-  flex-wrap: wrap;
-}
-.rv-variants :is(button, select) {
-  font: inherit;
-  color: var(--foreground);
-  background: var(--background);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px 12px;
-  max-width: 100%;
-  cursor: pointer;
-}
-.rv-variants button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.rv-schedule {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.rv-schedule li {
-  display: grid;
-  grid-template-columns: minmax(85px, auto) 1fr;
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-}
-.rv-schedule time {
-  font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
-}
-.viz {
-  color: var(--foreground);
-  font:
-    400 14px/1.5 system-ui,
-    sans-serif;
-  padding: 8px 0;
-}
-.viz :is(h1, h2, h3, p) {
-  margin: 0;
-}
-.viz :is(h1, h2, h3, strong) {
-  font-size: inherit;
-  font-weight: 500;
-}
-.viz-stack {
-  display: grid;
-  gap: 20px;
-}
-.viz-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.viz-controls,
-.viz-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: 24px;
-}
-.viz-field {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-.viz-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 16px;
-}
-.viz-muted {
-  color: var(--muted-foreground);
-  font-size: 12px;
-}
-.viz-number {
-  font-variant-numeric: tabular-nums;
-}
-.viz-metric {
-  display: grid;
-  gap: 6px;
-  padding: 16px 0;
-  border-top: 1px solid var(--border);
-}
-.viz-value {
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: -0.025em;
-  font-variant-numeric: tabular-nums;
-}
-.viz-button {
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--foreground);
-  padding: 7px 12px;
-  border-radius: 8px;
-  font: inherit;
-  cursor: pointer;
-}
-.viz-button:is(:hover, [aria-pressed='true']) {
-  background: var(--muted);
-}
-.viz-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.viz-input {
-  width: 100%;
-  min-width: 0;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--foreground);
-  background: var(--background);
-  font: inherit;
-}
-.viz-range {
-  width: 100%;
-  margin: 0;
-  accent-color: var(--foreground);
-}
-/* Optional motion composition. Existing calculators and dashboards keep their layout. */
-.viz.viz-motion {
-  display: grid;
-  gap: 14px;
-  padding: 0;
-}
-.viz-motion .viz-title {
-  font-size: 20px;
-  line-height: 1.35;
-  letter-spacing: -0.015em;
-}
-.viz-motion .viz-scene {
-  min-width: 0;
-  max-width: 100%;
-}
-.viz-motion .viz-caption {
-  font-size: 13px;
-  line-height: 1.7;
-}
-.viz-motion .viz-readout {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  min-width: 0;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.viz-motion .viz-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  min-width: 0;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.viz-motion .viz-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-}
-.viz-motion .viz-controls > .viz-field {
-  flex: 0 1 280px;
-  gap: 6px;
-}
-.viz-motion .viz-note {
-  color: var(--muted-foreground);
-  font-size: 11px;
-  line-height: 1.6;
-}
-.viz :focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 3px;
-}
-.viz-table {
-  border-collapse: collapse;
-  width: 100%;
-  text-align: left;
-}
-.viz-table :is(th, td) {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  font-weight: 400;
-}
-.viz-table th {
-  color: var(--muted-foreground);
-}
-.viz-table .viz-number {
-  text-align: right;
-}
-@media (prefers-reduced-motion: reduce) {
-  .viz * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-</style><script>/* Raccoon Work visualization helpers. No network, native access, or model invocation. */
-(() => {
-  const host = window.RaccoonHost;
-  const groups = new Map();
-  const listeners = new Set();
-  const languageListeners = new Set();
-  const snapshot = host?.snapshot || { data: null, design: {} };
-  let language = host?.language || document.documentElement.lang || 'zh';
-  const clone = value => JSON.parse(JSON.stringify(value));
-  const labels = {
-    zh: { previous: '上一个方案', next: '下一个方案', variant: '设计方案' },
-    en: { previous: 'Previous design', next: 'Next design', variant: 'Design option' },
-    ja: { previous: '前のデザイン', next: '次のデザイン', variant: 'デザイン案' },
-  };
-  const text = () => labels[language.split('-')[0]] || labels.en;
-  const publish = () => {
-    const serialized = JSON.stringify(snapshot);
-    if (new TextEncoder().encode(serialized).length > 16384)
-      throw new RangeError('Visualization state exceeds 16 KiB');
-    host?.send({ type: 'snapshot', snapshot: JSON.parse(serialized) });
-  };
-  const valid = (field, value) => {
-    if (field.kind === 'range')
-      return (
-        typeof value === 'number' &&
-        Number.isFinite(value) &&
-        value >= field.min &&
-        value <= field.max
-      );
-    if (field.kind === 'toggle') return typeof value === 'boolean';
-    if (field.kind === 'color') return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
-    return field.kind === 'select' && field.options.includes(value);
-  };
-  const descriptors = () =>
-    [...groups.values()].flatMap(group =>
-      group.fields.map(field => ({
-        ...field,
-        id: `${group.id}/${field.key}`,
-        label: `${group.label} · ${field.label}`,
-        value: group.values[field.key],
-        initial: group.initial[field.key],
-      })),
-    );
-  const register = () => host?.send({ type: 'design-register', fields: descriptors() });
-  host?.subscribe(message => {
-    if (message.language) {
-      language = message.language;
-      languageListeners.forEach(fn => fn(language));
-    }
-    if (message.type !== 'design-change') return;
-    for (const group of groups.values()) {
-      const field = group.fields.find(item => `${group.id}/${item.key}` === message.id);
-      if (!field || !valid(field, message.value)) continue;
-      group.values[field.key] = message.value;
-      snapshot.design[message.id] = message.value;
-      group.onChange({ ...group.values });
-      publish();
-      register();
-      break;
-    }
-  });
-  window.RaccoonViz = {
-    get language() {
-      return language;
-    },
-    get state() {
-      return clone(snapshot.data);
-    },
-    saveState(data) {
-      const next = clone(data);
-      if (new TextEncoder().encode(JSON.stringify({ ...snapshot, data: next })).length > 16384)
-        throw new RangeError('Visualization state exceeds 16 KiB');
-      snapshot.data = next;
-      publish();
-      listeners.forEach(fn => fn(clone(next)));
-    },
-    onState(fn) {
-      listeners.add(fn);
-      return () => listeners.delete(fn);
-    },
-    onLanguage(fn) {
-      languageListeners.add(fn);
-      return () => languageListeners.delete(fn);
-    },
-    linearCosts(a, b, quantity) {
-      if (![a.fixed, a.rate, b.fixed, b.rate, quantity].every(Number.isFinite))
-        throw new TypeError('Linear costs require finite fixed costs, rates and quantity');
-      const costA = a.fixed + a.rate * quantity,
-        costB = b.fixed + b.rate * quantity;
-      const difference = costA - costB;
-      const equal =
-        Math.abs(difference) <= Number.EPSILON * Math.max(1, Math.abs(costA), Math.abs(costB)) * 4;
-      const crossing = a.rate === b.rate ? null : (b.fixed - a.fixed) / (a.rate - b.rate);
-      const atCrossing =
-        crossing !== null &&
-        Math.abs(crossing - quantity) <=
-          Number.EPSILON * Math.max(1, Math.abs(crossing), Math.abs(quantity)) * 4;
-      return {
-        costA,
-        costB,
-        difference: equal ? 0 : difference,
-        savings: equal ? 0 : Math.abs(difference),
-        winner: equal ? 'tie' : difference < 0 ? 'A' : 'B',
-        crossing,
-        side:
-          crossing === null ? null : atCrossing ? 'at' : quantity < crossing ? 'before' : 'after',
-        distance: crossing === null ? null : atCrossing ? 0 : Math.abs(crossing - quantity),
-      };
-    },
-    polyline(points, { closed = false } = {}) {
-      if (
-        !Array.isArray(points) ||
-        points.length < 2 ||
-        !Array.from(points).every(
-          point =>
-            Array.isArray(point) &&
-            point.length === 2 &&
-            Number.isFinite(point[0]) &&
-            Number.isFinite(point[1]),
-        )
-      )
-        throw new TypeError('Polyline requires at least two finite [x, y] points');
-      const path = points.map(point => [...point]);
-      const first = path[0],
-        last = path[path.length - 1];
-      if (closed && (first[0] !== last[0] || first[1] !== last[1])) path.push([...first]);
-      const distances = [0];
-      for (let index = 1; index < path.length; index++) {
-        const previous = path[index - 1],
-          current = path[index];
-        distances.push(
-          distances[index - 1] + Math.hypot(current[0] - previous[0], current[1] - previous[1]),
-        );
-      }
-      const length = distances[distances.length - 1];
-      if (!Number.isFinite(length)) throw new RangeError('Polyline length must be finite');
-      path.forEach(Object.freeze);
-      Object.freeze(path);
-      return {
-        points: path,
-        length,
-        distanceAt(index) {
-          if (!Number.isInteger(index) || index < 0 || index >= path.length)
-            throw new RangeError('Polyline vertex index is out of range');
-          return distances[index];
-        },
-        pointAt(distance) {
-          if (!Number.isFinite(distance)) throw new TypeError('Polyline distance must be finite');
-          if (!length) return { x: first[0], y: first[1], angle: 0 };
-          const offset = closed ? distance % length : Math.max(0, Math.min(length, distance));
-          const position = offset < 0 ? offset + length : offset;
-          for (let index = 1; index < path.length; index++) {
-            const segment = distances[index] - distances[index - 1];
-            if (!segment || position > distances[index]) continue;
-            const a = path[index - 1],
-              b = path[index];
-            const fraction = (position - distances[index - 1]) / segment;
-            return {
-              x: a[0] + (b[0] - a[0]) * fraction,
-              y: a[1] + (b[1] - a[1]) * fraction,
-              angle: Math.atan2(b[1] - a[1], b[0] - a[0]),
-            };
-          }
-        },
-      };
-    },
-    fitBounds(width, height, bounds, padding = 16) {
-      const { minX, minY, maxX, maxY } = bounds;
-      if (
-        ![width, height, minX, minY, maxX, maxY, padding].every(Number.isFinite) ||
-        width <= 0 ||
-        height <= 0 ||
-        padding < 0 ||
-        maxX < minX ||
-        maxY < minY
-      )
-        throw new RangeError(
-          'Fit bounds require finite, ordered bounds and positive viewport dimensions',
-        );
-      const inset = Math.min(padding, width * 0.45, height * 0.45);
-      const spanX = maxX - minX,
-        spanY = maxY - minY;
-      const fit = Math.min(
-        spanX ? (width - 2 * inset) / spanX : Infinity,
-        spanY ? (height - 2 * inset) / spanY : Infinity,
-      );
-      const scale = Number.isFinite(fit) ? fit : 1;
-      const x = width / 2 - (minX + spanX / 2) * scale;
-      const y = height / 2 - (minY + spanY / 2) * scale;
-      return { scale, x, y, project: (px, py) => ({ x: x + px * scale, y: y + py * scale }) };
-    },
-    bind(root, update) {
-      const currentControls = () => [
-        ...root.querySelectorAll('input[name], select[name], textarea[name]'),
-      ];
-      const initial = new WeakMap(
-        currentControls().map(control => [
-          control,
-          {
-            value: control.value,
-            checked: control.checked,
-          },
-        ]),
-      );
-      const render = event => {
-        // Editors may be mounted after binding or removed when changing modules.
-        const controls = currentControls();
-        const source = event?.target;
-        const numeric = control => ['number', 'range'].includes(control.type);
-        const sourceIsNumeric = controls.includes(source) && numeric(source);
-        if (sourceIsNumeric) {
-          if (!source.validity.valid || !Number.isFinite(source.valueAsNumber)) return;
-          controls.forEach(control => {
-            if (control !== source && control.name === source.name && numeric(control))
-              control.value = source.value;
-          });
-        }
-        const values = Object.create(null);
-        for (const control of controls) {
-          if (control.type === 'radio' && !control.checked) continue;
-          if (sourceIsNumeric && numeric(control) && control.name === source.name) continue;
-          if (!control.validity.valid) return;
-          const value =
-            control.type === 'checkbox'
-              ? control.checked
-              : ['number', 'range'].includes(control.type)
-                ? control.valueAsNumber
-                : control.value;
-          if (typeof value === 'number' && !Number.isFinite(value)) return;
-          values[control.name] = value;
-        }
-        // A range may round to a coarser step; retain the actively edited number.
-        if (sourceIsNumeric) values[source.name] = source.valueAsNumber;
-        update(values);
-      };
-      root.addEventListener('input', render);
-      render();
-      return {
-        render,
-        reset() {
-          currentControls().forEach(control => {
-            const saved = initial.get(control);
-            if (saved) {
-              control.value = saved.value;
-              control.checked = saved.checked;
-            } else if (control.tagName === 'SELECT') {
-              const options = [...control.options];
-              const defaults = options.filter(option => option.defaultSelected);
-              if (control.multiple)
-                options.forEach(option => {
-                  option.selected = option.defaultSelected;
-                });
-              else control.selectedIndex = options.indexOf(defaults.at(-1) || options[0]);
-            } else {
-              control.value = control.defaultValue;
-              control.checked = control.defaultChecked;
-            }
-          });
-          render();
-        },
-        dispose() {
-          root.removeEventListener('input', render);
-        },
-      };
-    },
-    canvas(root, { label, height = 280, aspectRatio, draw }) {
-      if (
-        typeof label !== 'string' ||
-        !label.trim() ||
-        typeof draw !== 'function' ||
-        !Number.isFinite(height) ||
-        height <= 0 ||
-        (aspectRatio !== undefined && (!Number.isFinite(aspectRatio) || aspectRatio <= 0))
-      )
-        throw new Error('Canvas needs a label, draw callback and positive height and aspect ratio');
-      const canvas = document.createElement('canvas');
-      canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', label);
-      // Drawing-buffer pixels must never contribute to the element's CSS height.
-      canvas.style.cssText = `display:block;width:100%;height:${height}px`;
-      root.append(canvas);
-      const ctx = canvas.getContext('2d');
-      const probes = Object.fromEntries(
-        ['background', 'foreground', 'muted', 'muted-foreground', 'border', 'primary'].map(key => {
-          const probe = document.createElement('span');
-          probe.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;color:var(--${key})`;
-          root.append(probe);
-          return [key, probe];
-        }),
-      );
-      let colors,
-        width = 0,
-        surfaceHeight = height,
-        ratio = 1,
-        elapsed = 0,
-        last,
-        frame,
-        playing = false,
-        disposed = false;
-      const readColors = () => {
-        colors = Object.fromEntries(
-          Object.entries(probes).map(([key, probe]) => [key, getComputedStyle(probe).color]),
-        );
-      };
-      const paint = (delta = 0) => {
-        if (disposed || !width) return;
-        ctx.save();
-        try {
-          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-          ctx.clearRect(0, 0, width, surfaceHeight);
-          draw({ ctx, width, height: surfaceHeight, time: elapsed, delta, colors });
-        } finally {
-          ctx.restore();
-        }
-      };
-      const resize = () => {
-        const nextWidth = root.getBoundingClientRect().width;
-        if (!nextWidth) return;
-        const nextRatio = Math.min(window.devicePixelRatio || 1, 2);
-        const nextHeight =
-          aspectRatio === undefined ? height : Math.min(height, nextWidth / aspectRatio);
-        if (nextWidth !== width || nextRatio !== ratio || nextHeight !== surfaceHeight) {
-          width = nextWidth;
-          ratio = nextRatio;
-          surfaceHeight = nextHeight;
-          canvas.style.height = `${surfaceHeight}px`;
-          canvas.width = Math.round(width * ratio);
-          canvas.height = Math.round(surfaceHeight * ratio);
-        }
-        paint();
-      };
-      const tick = now => {
-        frame = undefined;
-        if (!playing || disposed) return;
-        const delta = last === undefined ? 0 : Math.max(0, Math.min((now - last) / 1000, 0.1));
-        last = last === undefined ? now : Math.max(last, now);
-        elapsed += delta;
-        paint(delta);
-        if (playing && !disposed) frame = requestAnimationFrame(tick);
-      };
-      const pause = () => {
-        playing = false;
-        cancelAnimationFrame(frame);
-        frame = undefined;
-        last = undefined;
-      };
-      const render = () => {
-        if (!disposed) {
-          readColors();
-          paint();
-        }
-      };
-      const visibility = () => {
-        last = undefined;
-      };
-      const observer = new ResizeObserver(resize);
-      const theme = new MutationObserver(render);
-      const scheme = matchMedia('(prefers-color-scheme: dark)');
-      const dispose = () => {
-        if (disposed) return;
-        pause();
-        disposed = true;
-        observer.disconnect();
-        theme.disconnect();
-        removeEventListener('resize', resize);
-        removeEventListener('pagehide', dispose);
-        document.removeEventListener('visibilitychange', visibility);
-        scheme.removeEventListener('change', render);
-        Object.values(probes).forEach(probe => probe.remove());
-        canvas.remove();
-      };
-      readColors();
-      resize();
-      observer.observe(root);
-      theme.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['style', 'class'],
-      });
-      addEventListener('resize', resize);
-      addEventListener('pagehide', dispose, { once: true });
-      document.addEventListener('visibilitychange', visibility);
-      scheme.addEventListener('change', render);
-      return {
-        element: canvas,
-        get time() {
-          return elapsed;
-        },
-        play() {
-          if (!playing && !disposed) {
-            playing = true;
-            last = performance.now();
-            frame = requestAnimationFrame(tick);
-          }
-        },
-        pause,
-        reset() {
-          pause();
-          elapsed = 0;
-          render();
-        },
-        render,
-        dispose,
-      };
-    },
-    design({ id, label, values, fields, onChange }) {
-      if (
-        !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/.test(id) ||
-        groups.has(id) ||
-        typeof label !== 'string' ||
-        !label.length ||
-        label.length > 40 ||
-        typeof onChange !== 'function' ||
-        !Array.isArray(fields) ||
-        descriptors().length + fields.length > 12
-      )
-        throw new Error('Invalid design group');
-      const initial = { ...values },
-        current = { ...values };
-      const keys = new Set();
-      for (const field of fields) {
-        if (
-          !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/.test(field.key) ||
-          keys.has(field.key) ||
-          typeof field.label !== 'string' ||
-          !field.label.length ||
-          field.label.length > 50
-        )
-          throw new Error('Invalid design field');
-        keys.add(field.key);
-        if (
-          field.kind === 'range' &&
-          (![field.min, field.max, field.step].every(Number.isFinite) ||
-            field.min >= field.max ||
-            field.step <= 0 ||
-            field.step > field.max - field.min)
-        )
-          throw new Error('Invalid range');
-        if (
-          field.kind === 'select' &&
-          (!Array.isArray(field.options) ||
-            !field.options.length ||
-            field.options.length > 12 ||
-            new Set(field.options).size !== field.options.length ||
-            field.options.some(
-              option => typeof option !== 'string' || !option || option.length > 100,
-            ))
-        )
-          throw new Error('Invalid choices');
-        if (!valid(field, initial[field.key])) throw new Error('Invalid initial design value');
-        const saved = snapshot.design[`${id}/${field.key}`];
-        if (valid(field, saved)) current[field.key] = saved;
-      }
-      const group = { id, label, fields, values: current, initial, onChange };
-      groups.set(id, group);
-      onChange({ ...current });
-      register();
-      return () => {
-        groups.delete(id);
-        register();
-      };
-    },
-    variants(root, { selected, onChange = () => {} } = {}) {
-      const views = [...root.children].filter(el => el.hasAttribute('data-raccoon-variant'));
-      if (!views.length) return () => {};
-      const names = views.map(el => el.getAttribute('data-raccoon-variant'));
-      if (names.some(name => !name) || new Set(names).size !== names.length)
-        throw new Error('Variant names must be non-empty and unique');
-      let index = Math.max(0, names.indexOf(selected));
-      const nav = document.createElement('nav');
-      nav.className = 'rv-variants';
-      const previous = document.createElement('button'),
-        next = document.createElement('button');
-      const picker = document.createElement('select');
-      previous.type = next.type = 'button';
-      previous.textContent = '‹';
-      next.textContent = '›';
-      names.forEach(name => {
-        const option = document.createElement('option');
-        option.textContent = option.value = name;
-        picker.append(option);
-      });
-      const render = () => {
-        views.forEach((el, i) => {
-          el.hidden = i !== index;
-        });
-        picker.value = names[index];
-        previous.disabled = index === 0;
-        next.disabled = index === names.length - 1;
-      };
-      const choose = i => {
-        index = i;
-        render();
-        onChange(names[index]);
-      };
-      previous.onclick = () => choose(Math.max(0, index - 1));
-      next.onclick = () => choose(Math.min(names.length - 1, index + 1));
-      picker.onchange = () => choose(names.indexOf(picker.value));
-      const translate = () => {
-        nav.setAttribute('aria-label', text().variant);
-        picker.setAttribute('aria-label', text().variant);
-        previous.setAttribute('aria-label', text().previous);
-        next.setAttribute('aria-label', text().next);
-      };
-      translate();
-      render();
-      languageListeners.add(translate);
-      nav.append(previous, picker, next);
-      root.append(nav);
-      return () => {
-        languageListeners.delete(translate);
-        nav.remove();
-      };
-    },
-    tabs(root) {
-      const tabs = [...root.querySelectorAll('[role="tab"]')];
-      const enabled = tab => !tab.disabled && tab.getAttribute('aria-disabled') !== 'true';
-      const group = tab =>
-        tabs.filter(item => item.closest('[role="tablist"]') === tab.closest('[role="tablist"]'));
-      const activate = tab => {
-        group(tab).forEach(item => {
-          const active = item === tab;
-          item.setAttribute('aria-selected', String(active));
-          item.tabIndex = active ? 0 : -1;
-          const panel = document.getElementById(item.getAttribute('aria-controls'));
-          if (panel && root.contains(panel)) panel.hidden = !active;
-        });
-      };
-      tabs.forEach(tab => {
-        tab.addEventListener('click', () => {
-          if (enabled(tab)) activate(tab);
-        });
-        tab.addEventListener('keydown', event => {
-          if (
-            event.defaultPrevented ||
-            event.altKey ||
-            event.ctrlKey ||
-            event.metaKey ||
-            event.shiftKey
-          )
-            return;
-          const choices = group(tab).filter(enabled);
-          const vertical =
-            tab.closest('[role="tablist"]')?.getAttribute('aria-orientation') === 'vertical';
-          const previous = vertical ? 'ArrowUp' : 'ArrowLeft';
-          const next = vertical ? 'ArrowDown' : 'ArrowRight';
-          const index = choices.indexOf(tab);
-          if (index < 0 || ![previous, next, 'Home', 'End'].includes(event.key)) return;
-          event.preventDefault();
-          const target =
-            event.key === 'Home'
-              ? choices[0]
-              : event.key === 'End'
-                ? choices.at(-1)
-                : choices[
-                    (index + (event.key === next ? 1 : -1) + choices.length) % choices.length
-                  ];
-          activate(target);
-          target.focus({ preventScroll: true });
-        });
-      });
-      const groups = [...new Set(tabs.map(tab => tab.closest('[role="tablist"]')))];
-      groups.forEach(list => {
-        const choices = tabs.filter(tab => tab.closest('[role="tablist"]') === list);
-        const selected =
-          choices.find(tab => enabled(tab) && tab.getAttribute('aria-selected') === 'true') ||
-          choices.find(enabled);
-        if (selected) activate(selected);
-        else
-          choices.forEach(tab => {
-            tab.tabIndex = -1;
-          });
-      });
-    },
-    icons(root) {
-      // Small geometric symbols authored for this runtime, not a third-party icon set.
-      const shapes = {
-        plus: [['path', { d: 'M12 5V19M5 12H19' }]],
-        close: [['path', { d: 'M6 6L18 18M18 6L6 18' }]],
-        check: [['path', { d: 'M5 12L10 17L19 7' }]],
-        menu: [['path', { d: 'M4 6H20M4 12H20M4 18H20' }]],
-        search: [
-          ['circle', { cx: 10, cy: 10, r: 6 }],
-          ['path', { d: 'M15 15L21 21' }],
-        ],
-        next: [['path', { d: 'M9 5L16 12L9 19' }]],
-        previous: [['path', { d: 'M15 5L8 12L15 19' }]],
-      };
-      root.querySelectorAll('[data-raccoon-icon]').forEach(element => {
-        const definition = shapes[element.getAttribute('data-raccoon-icon')];
-        if (!definition) return;
-        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        Object.entries({
-          viewBox: '0 0 24 24',
-          width: 18,
-          height: 18,
-          fill: 'none',
-          stroke: 'currentColor',
-          'stroke-width': 1.75,
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round',
-          'aria-hidden': 'true',
-        }).forEach(([key, value]) => svg.setAttribute(key, String(value)));
-        definition.forEach(([tag, attributes]) => {
-          const shape = document.createElementNS('http://www.w3.org/2000/svg', tag);
-          Object.entries(attributes).forEach(([key, value]) =>
-            shape.setAttribute(key, String(value)),
-          );
-          svg.append(shape);
-        });
-        element.replaceChildren(svg);
-      });
-    },
-    schedule(root, events) {
-      const list = document.createElement('ol');
-      list.className = 'rv-schedule';
-      [...events]
-        .sort((a, b) => a.start.localeCompare(b.start))
-        .forEach(event => {
-          const row = document.createElement('li'),
-            time = document.createElement('time');
-          const title = document.createElement('span');
-          time.textContent = `${event.start}–${event.end}`;
-          title.textContent = event.title;
-          row.append(time, title);
-          list.append(row);
-        });
-      root.replaceChildren(list);
-    },
-  };
-})();
-</script><style>
 /* ============================================================
    Lambee Art · 产品展示页（根作用域：#lambee-showcase）
    ============================================================ */
@@ -1475,6 +579,78 @@ body:has(#lambee-showcase){ margin:0; padding:0; max-width:none; background:tran
 img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
 @keyframes lb-ken{ from{ transform:scale(1.01); } to{ transform:scale(1.09); } }
 
+
+/* ---------- 3D 小羊 ---------- */
+.lb-m3d-dl{ display:inline-flex; align-items:center; gap:10px; padding:10px 16px 10px 12px; border:1.5px solid var(--line); border-radius:16px; background:var(--surface); color:var(--ink-2); box-shadow:3px 3px 0 rgba(42,32,25,.08); transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease, color .18s ease; }
+.lb-m3d-dl:hover{ transform:translateY(-2px); border-color:var(--ink); color:var(--ink); box-shadow:4px 5px 0 rgba(42,32,25,.12); }
+.lb-m3d-dl > svg{ width:20px; height:20px; padding:9px; box-sizing:content-box; border-radius:12px; background:var(--bg-2); color:var(--ink); }
+.lb-m3d-dl span{ display:flex; flex-direction:column; gap:3px; }
+.lb-m3d-dl b{ font-size:13.5px; font-weight:900; line-height:1.1; color:var(--ink); }
+.lb-m3d-dl small{ font:600 10.5px/1 var(--mono); color:var(--ink-3); }
+.lb-m3d-fig{ margin:0; }
+.lb-m3d-stage{ position:relative; height:clamp(380px,52vw,580px); border-radius:34px; border:2px solid var(--ink); overflow:hidden; background:radial-gradient(circle at 50% 42%,#FFF9EC 0%,#F7E7C6 48%,#EED4AD 100%); box-shadow:10px 12px 0 rgba(42,32,25,.14); isolation:isolate; transition:background .35s ease; }
+#lambee-showcase[data-theme="dark"] .lb-m3d-stage{ background:radial-gradient(circle at 50% 42%,#3A2F25 0%,#241E19 56%,#181512 100%); box-shadow:10px 12px 0 rgba(0,0,0,.45); }
+.lb-m3d-stage::before{ content:""; position:absolute; inset:0; z-index:0; background-image:radial-gradient(rgba(42,32,25,.14) 1px,transparent 1.2px); background-size:24px 24px; -webkit-mask-image:radial-gradient(circle at 50% 45%,#000 0%,transparent 72%); mask-image:radial-gradient(circle at 50% 45%,#000 0%,transparent 72%); pointer-events:none; }
+#lambee-showcase[data-theme="dark"] .lb-m3d-stage::before{ background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.2px); }
+.lb-m3d-glow{ position:absolute; z-index:0; width:58%; aspect-ratio:1; left:50%; top:48%; translate:-50% -50%; border-radius:50%; background:radial-gradient(circle,color-mix(in srgb,var(--coral) 26%,transparent) 0%,color-mix(in srgb,var(--butter) 28%,transparent) 42%,transparent 70%); filter:blur(10px); pointer-events:none; animation:lb-m3d-breathe 7s ease-in-out infinite alternate; }
+#lambee-showcase[data-theme="dark"] .lb-m3d-glow{ opacity:.55; }
+@keyframes lb-m3d-breathe{ from{ scale:.92; opacity:.8; } to{ scale:1.08; opacity:1; } }
+.lb-m3d-poster{ position:absolute; inset:0; z-index:1; width:100%; height:100%; object-fit:contain; padding:34px 16px 26px; opacity:1; transition:opacity .5s ease; pointer-events:none; }
+.lb-m3d-canvas{ position:absolute; inset:0; z-index:2; width:100%; height:100%; opacity:0; cursor:grab; outline-offset:-4px; touch-action:none; transition:opacity .55s ease; }
+.lb-m3d-canvas:active{ cursor:grabbing; }
+.lb-m3d-stage[data-state="ready"] .lb-m3d-canvas{ opacity:1; }
+.lb-m3d-stage[data-state="ready"] .lb-m3d-poster{ opacity:0; }
+.lb-m3d-stage[data-state="loading"] .lb-m3d-poster{ filter:saturate(.92); }
+.lb-m3d-loading{ position:absolute; z-index:4; left:50%; bottom:24px; translate:-50% 0; display:none; align-items:center; gap:9px; padding:10px 16px; border-radius:999px; background:color-mix(in srgb,var(--surface) 88%,transparent); border:1px solid var(--line); box-shadow:var(--shadow); font-weight:800; font-size:13px; color:var(--ink-2); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); white-space:nowrap; }
+.lb-m3d-stage[data-state="loading"] .lb-m3d-loading{ display:inline-flex; }
+.lb-m3d-spin{ width:15px; height:15px; border-radius:50%; border:2px solid var(--line); border-top-color:var(--coral); animation:lb-m3d-rotate .8s linear infinite; }
+@keyframes lb-m3d-rotate{ to{ transform:rotate(360deg); } }
+.lb-m3d-fallback{ position:absolute; z-index:6; left:50%; top:50%; translate:-50% -50%; width:min(86%,420px); padding:22px 24px; border-radius:22px; background:color-mix(in srgb,var(--surface) 94%,transparent); border:1.5px solid var(--line); box-shadow:var(--shadow); text-align:center; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); }
+.lb-m3d-fallback p{ font-size:14px; line-height:1.7; color:var(--ink-2); margin-bottom:14px; }
+.lb-m3d-badge{ position:absolute; z-index:5; left:18px; top:18px; display:inline-flex; align-items:center; gap:8px; padding:8px 13px; border-radius:999px; background:color-mix(in srgb,var(--surface) 86%,transparent); border:1px solid var(--line); font:700 11.5px/1 var(--mono); color:var(--ink-2); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); pointer-events:none; }
+.lb-m3d-badge i{ width:8px; height:8px; border-radius:50%; background:var(--moss); box-shadow:0 0 0 4px color-mix(in srgb,var(--moss) 24%,transparent); }
+.lb-m3d-stage[data-state="loading"] .lb-m3d-badge i{ background:var(--butter); box-shadow:0 0 0 4px color-mix(in srgb,var(--butter) 30%,transparent); }
+.lb-m3d-stage[data-state="error"] .lb-m3d-badge i{ background:var(--coral); box-shadow:0 0 0 4px color-mix(in srgb,var(--coral) 26%,transparent); }
+.lb-m3d-hint{ position:absolute; z-index:5; right:18px; bottom:18px; padding:7px 11px; border-radius:10px; background:color-mix(in srgb,var(--surface) 78%,transparent); border:1px solid var(--line); font:600 11px/1 var(--mono); color:var(--ink-3); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); pointer-events:none; }
+.lb-m3d-hint span{ opacity:.5; margin:0 3px; }
+.lb-m3d-cap{ display:flex; align-items:center; justify-content:space-between; gap:14px 20px; flex-wrap:wrap; margin-top:20px; }
+.lb-m3d-views,.lb-m3d-tools{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.lb-m3d-chip{ height:38px; padding:0 17px; border-radius:999px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink-2); font-weight:800; font-size:13.5px; transition:transform .16s ease, background-color .16s ease, color .16s ease, border-color .16s ease; }
+.lb-m3d-chip:hover{ transform:translateY(-2px); border-color:var(--ink); color:var(--ink); }
+.lb-m3d-chip[aria-pressed="true"]{ background:var(--coral); border-color:var(--coral); color:#fff; box-shadow:0 3px 0 color-mix(in srgb,var(--coral) 55%,#000); }
+#lambee-showcase[data-theme="dark"] .lb-m3d-chip[aria-pressed="true"]{ color:#1B1714; }
+.lb-m3d-tool{ display:inline-flex; align-items:center; justify-content:center; gap:7px; height:38px; padding:0 14px; border-radius:12px; border:1.5px solid var(--line); background:var(--surface); color:var(--ink-2); font-weight:800; font-size:13px; transition:transform .16s ease, background-color .16s ease, color .16s ease, border-color .16s ease; }
+.lb-m3d-tool svg{ width:16px; height:16px; }
+.lb-m3d-tool.icon{ width:38px; padding:0; }
+.lb-m3d-tool:hover{ transform:translateY(-2px); border-color:var(--ink); color:var(--ink); }
+.lb-m3d-tool[aria-pressed="true"]{ background:var(--ink); border-color:var(--ink); color:var(--bg); }
+.lb-m3d-tool[disabled]{ opacity:.42; pointer-events:none; }
+.lb-m3d-tool .lb-ico-play{ display:none; }
+.lb-m3d-tool[aria-pressed="false"] .lb-ico-pause{ display:none; }
+.lb-m3d-tool[aria-pressed="false"] .lb-ico-play{ display:block; }
+.lb-m3d-stage:fullscreen{ width:100vw; height:100vh; max-height:none; border:0; border-radius:0; box-shadow:none; background:radial-gradient(circle at 50% 45%,var(--surface) 0%,var(--bg) 70%); }
+.lb-m3d-stage:-webkit-full-screen{ width:100vw; height:100vh; border:0; border-radius:0; box-shadow:none; }
+.lb-m3d-stage:fullscreen .lb-m3d-poster{ padding:60px 20px 40px; }
+@media (max-width:880px){
+  .lb-m3d-stage{ height:clamp(340px,72vw,480px); border-radius:28px; }
+  .lb-m3d-hint{ display:none; }
+}
+@media (max-width:640px){
+  .lb-m3d-stage{ height:340px; }
+  .lb-m3d-badge{ left:12px; top:12px; padding:7px 10px; font-size:10.5px; }
+  .lb-m3d-poster{ padding:26px 10px 20px; }
+  .lb-m3d-cap{ margin-top:14px; gap:10px; }
+  .lb-m3d-chip{ height:36px; padding:0 13px; }
+  .lb-m3d-tool{ height:36px; }
+  .lb-m3d-tool.icon{ width:36px; }
+  .lb-m3d-tool span{ display:none; }
+  .lb-m3d-tool#lb-m3d-auto{ width:36px; padding:0; }
+  .lb-m3d-dl{ width:100%; justify-content:center; }
+}
+@media (prefers-reduced-motion:reduce){
+  .lb-m3d-glow{ animation:none !important; }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width:1080px){
   .lb-nav-links{ display:none; }
@@ -1551,6 +727,9 @@ img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
 }
 </style>
 <div id="lambee-showcase" data-theme="light">
+<script>
+(function(){try{var t=localStorage.getItem('lambee-theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)t='dark';var el=document.getElementById('lambee-showcase');if(el&&t)el.setAttribute('data-theme',t);}catch(e){}})();
+</script>
 <svg class="lb-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
   <symbol id="lb-i-moon" viewBox="0 0 24 24"><path d="M20.2 14.6A8.2 8.2 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z"/></symbol>
   <symbol id="lb-i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
@@ -1585,6 +764,11 @@ img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
   <symbol id="lb-i-canvas" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 9.5h.01M15 14.5h.01" stroke-width="3.2"/></symbol>
   <symbol id="lb-i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
   <symbol id="lb-i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/></symbol>
+  <symbol id="lb-i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="lb-i-play" viewBox="0 0 24 24"><path d="M8 5.4v13.2L18.2 12z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="lb-i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="lb-i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="lb-i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.7-6M4 4v4.5h4.5"/></symbol>
 </svg>
 
 <div class="lb-prog" aria-hidden="true"><i id="lb-prog-bar"></i><b id="lb-prog-dot"></b></div>
@@ -1593,7 +777,7 @@ img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
   <div class="lb-wrap lb-nav-inner">
     <a class="lb-brand" href="#top" aria-label="Lambee Art 首页"><img class="lb-mark" src="data:image/webp;base64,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" alt="" width="34" height="34">Lambee Art<small>v1.0.0</small></a>
     <nav class="lb-nav-links" aria-label="页面导航">
-      <a href="#download">下载</a><a href="#workflows">工作流</a><a href="#gallery">作品</a><a href="#mascot">小羊画家</a><a href="#demo">试玩</a><a href="#features">特性</a><a href="#start">上手</a>
+      <a href="#download">下载</a><a href="#workflows">工作流</a><a href="#gallery">作品</a><a href="#mascot">小羊画家</a><a href="#mascot3d">3D 小羊</a><a href="#demo">试玩</a><a href="#features">特性</a><a href="#start">上手</a>
     </nav>
     <div class="lb-nav-actions">
       <a class="lb-btn soft sm lb-gh-btn" href="https://github.com/CookuBlack/Lambee-Art" target="_blank" rel="noopener noreferrer" title="GitHub 仓库：CookuBlack/Lambee-Art" aria-label="打开 GitHub 仓库"><svg class="lb-svg"><use href="#lb-i-github"/></svg><span class="lb-gh-txt">GitHub</span></a>
@@ -1620,7 +804,7 @@ img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
         <a class="lb-btn ghost" href="#gallery">看看作品<svg class="lb-svg"><use href="#lb-i-arrow"/></svg></a>
       </div>
       <ul class="lb-chips" data-reveal style="--d:.34s">
-        <li>Windows 10 / 11</li><li>自带 .NET 8 运行库</li><li>9 个创作工具</li><li>不上传任何图片</li>
+        <li>Windows 10 / 11</li><li>自带 .NET 8 运行库</li><li>9 个创作工具</li><li>3D 小羊可旋转</li>
       </ul>
       <div data-reveal style="--d:.38s">
         <a class="lb-gh-pill" href="https://github.com/CookuBlack/Lambee-Art" target="_blank" rel="noopener noreferrer">
@@ -1933,6 +1117,59 @@ img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
   </div>
 </section>
 
+<!-- ===== 视图：3D 小羊 ===== -->
+<section class="lb-sec lb-m3d" id="mascot3d" aria-labelledby="lb-m3d-title">
+  <div class="lb-wrap">
+    <header class="lb-sec-head row" data-reveal>
+      <div>
+        <span class="lb-eyebrow">3D MASCOT · 可旋转</span>
+        <h2 class="lb-h2" id="lb-m3d-title">把小羊转过来，<span class="mark">看看背面</span></h2>
+        <p class="lb-sub">这是小羊 Lambee 的 3D 模型，直接在页面里转着玩。拖一下能换角度，点按钮能拉近拉远，它连画板上的颜料都是立体的。</p>
+      </div>
+      <a class="lb-m3d-dl" href="models/lambee-3d.glb" download="lambee-3d.glb">
+        <svg class="lb-svg"><use href="#lb-i-down"/></svg>
+        <span><b>下载 3D 模型</b><small>GLB · 1.8 MB</small></span>
+      </a>
+    </header>
+    <figure class="lb-m3d-fig" data-reveal>
+      <div class="lb-m3d-stage" id="lb-m3d-stage" data-state="idle">
+        <img class="lb-m3d-poster" src="images/mascot-3d-poster.webp" alt="小羊 Lambee 3D 模型渲染图" width="1200" height="760" loading="lazy" decoding="async">
+        <div class="lb-m3d-glow" aria-hidden="true"></div>
+        <canvas class="lb-m3d-canvas" id="lb-m3d-canvas" tabindex="0" aria-label="小羊 Lambee 3D 模型，拖动旋转视角，方向键旋转，加减键缩放"></canvas>
+        <div class="lb-m3d-loading" id="lb-m3d-loading" role="status" aria-live="polite">
+          <i class="lb-m3d-spin" aria-hidden="true"></i>
+          <span id="lb-m3d-loading-text">小羊正在上色…</span>
+        </div>
+        <div class="lb-m3d-fallback" id="lb-m3d-fallback" hidden>
+          <p id="lb-m3d-fallback-text">3D 预览这次没加载出来，先看静态海报。</p>
+          <button type="button" class="lb-btn soft sm" id="lb-m3d-retry">重新加载 3D</button>
+        </div>
+        <span class="lb-m3d-badge"><i></i><span>实时 3D · WebGL</span></span>
+        <span class="lb-m3d-hint">拖动旋转 <span>·</span> 按钮缩放 <span>·</span> 双击复位</span>
+      </div>
+      <figcaption class="lb-m3d-cap">
+        <div class="lb-m3d-views" role="group" aria-label="快速切换视角">
+          <button type="button" class="lb-m3d-chip" data-view="front" aria-pressed="true">正面</button>
+          <button type="button" class="lb-m3d-chip" data-view="side" aria-pressed="false">侧面</button>
+          <button type="button" class="lb-m3d-chip" data-view="back" aria-pressed="false">背面</button>
+          <button type="button" class="lb-m3d-chip" data-view="top" aria-pressed="false">俯视</button>
+        </div>
+        <div class="lb-m3d-tools" role="group" aria-label="3D 视图控制">
+          <button type="button" class="lb-m3d-tool" id="lb-m3d-auto" aria-pressed="true" aria-label="暂停自动旋转" title="暂停自动旋转">
+            <svg class="lb-svg lb-ico-pause"><use href="#lb-i-pause"/></svg>
+            <svg class="lb-svg lb-ico-play"><use href="#lb-i-play"/></svg>
+            <span>自动旋转</span>
+          </button>
+          <button type="button" class="lb-m3d-tool icon" id="lb-m3d-zoom-in" aria-label="拉近" title="拉近"><svg class="lb-svg"><use href="#lb-i-plus"/></svg></button>
+          <button type="button" class="lb-m3d-tool icon" id="lb-m3d-zoom-out" aria-label="拉远" title="拉远"><svg class="lb-svg"><use href="#lb-i-minus"/></svg></button>
+          <button type="button" class="lb-m3d-tool icon" id="lb-m3d-reset" aria-label="复位视角" title="复位视角"><svg class="lb-svg"><use href="#lb-i-reset"/></svg></button>
+          <button type="button" class="lb-m3d-tool icon" id="lb-m3d-full" aria-label="全屏查看" title="全屏查看"><svg class="lb-svg"><use href="#lb-i-expand"/></svg></button>
+        </div>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
 <section class="lb-sec" id="demo" aria-labelledby="lb-demo-title">
   <div class="lb-wrap">
     <header class="lb-sec-head" data-reveal>
@@ -2220,6 +1457,7 @@ img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
         <li><a href="#workflows">创作工具</a></li>
         <li><a href="#gallery">作品图库</a></li>
         <li><a href="#mascot">小羊画家</a></li>
+        <li><a href="#mascot3d">3D 小羊</a></li>
         <li><a href="#demo">在线试玩</a></li>
         <li><a href="#start">安装上手</a></li>
       </ul>
@@ -2339,6 +1577,7 @@ img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
     if (root.getAttribute('data-theme') === t) return;
     var apply = function(){
       root.setAttribute('data-theme', t);
+      try { localStorage.setItem('lambee-theme', t); } catch (e) {}
       $$('.lb-swatch').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-set-theme') === t)); });
     };
     if (!reduce && document.startViewTransition){
@@ -2367,6 +1606,7 @@ img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
   $$('.lb-swatch').forEach(function(b){
     b.addEventListener('click', function(){ setTheme(b.getAttribute('data-set-theme'), b); });
   });
+  $$('.lb-swatch').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-set-theme') === root.getAttribute('data-theme'))); });
 
   /* ---------- 滚动进度 & 导航吸顶 ---------- */
   var nav = $('#lb-nav'), bar = $('#lb-prog-bar'), dot = $('#lb-prog-dot'), ticking = false;
@@ -2865,6 +2105,410 @@ img.lb-cta-media{ animation:lb-ken 24s ease-in-out infinite alternate; }
   }
 
   root.setAttribute('data-ready', WORKS_OK ? '1' : '0');
+})();
+</script>
+
+<!-- ===== 3D 小羊：懒加载 Three.js + GLB ===== -->
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}
+</script>
+<script type="module">
+(() => {
+  'use strict';
+  const root = document.getElementById('lambee-showcase');
+  const stage = document.getElementById('lb-m3d-stage');
+  if (!root || !stage) return;
+  const canvas = document.getElementById('lb-m3d-canvas');
+  const loadingText = document.getElementById('lb-m3d-loading-text');
+  const fallback = document.getElementById('lb-m3d-fallback');
+  const fallbackText = document.getElementById('lb-m3d-fallback-text');
+  const retryBtn = document.getElementById('lb-m3d-retry');
+  const autoBtn = document.getElementById('lb-m3d-auto');
+  const resetBtn = document.getElementById('lb-m3d-reset');
+  const zoomInBtn = document.getElementById('lb-m3d-zoom-in');
+  const zoomOutBtn = document.getElementById('lb-m3d-zoom-out');
+  const fullBtn = document.getElementById('lb-m3d-full');
+  const viewBtns = Array.from(document.querySelectorAll('.lb-m3d-chip'));
+  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const finePointer = !!(window.matchMedia && window.matchMedia('(hover:hover) and (pointer:fine)').matches);
+  const VIEWS = {
+    front: { theta: 0.28, phi: 1.27, radius: 2.16 },
+    side: { theta: Math.PI / 2, phi: 1.3, radius: 2.16 },
+    back: { theta: Math.PI, phi: 1.3, radius: 2.16 },
+    top: { theta: 0.18, phi: 0.58, radius: 2.22 }
+  };
+  let THREE, OrbitControlsCls, GLTFLoaderCls, MeshoptDecoder, RoomEnvironmentCls;
+  let renderer, scene, camera, controls, model, pmrem, shadow;
+  let targetVec = null;
+  let booted = false, loading = false, ready = false, visible = false, rafStarted = false;
+  let autoOn = !reduce;
+  let camAnim = null;
+  let lastSize = { w: 0, h: 0 };
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const setState = (s) => stage.setAttribute('data-state', s);
+  const setLoadingText = (s) => { if (loadingText) loadingText.textContent = s; };
+
+  function updateAutoUI(){
+    autoBtn.setAttribute('aria-pressed', String(autoOn));
+    autoBtn.setAttribute('aria-label', autoOn ? '暂停自动旋转' : '继续自动旋转');
+    autoBtn.setAttribute('title', autoOn ? '暂停自动旋转' : '继续自动旋转');
+    if (controls) controls.autoRotate = autoOn && !camAnim && ready;
+  }
+  function setAuto(on){ autoOn = !!on; updateAutoUI(); }
+  function markView(name){ viewBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === name))); }
+  function clearViews(){ viewBtns.forEach(b => b.setAttribute('aria-pressed', 'false')); }
+
+  async function loadThree(){
+    if (THREE) return;
+    const mods = await Promise.all([
+      import('three'),
+      import('three/addons/controls/OrbitControls.js'),
+      import('three/addons/loaders/GLTFLoader.js'),
+      import('three/addons/libs/meshopt_decoder.module.js'),
+      import('three/addons/environments/RoomEnvironment.js')
+    ]);
+    THREE = mods[0];
+    OrbitControlsCls = mods[1].OrbitControls;
+    GLTFLoaderCls = mods[2].GLTFLoader;
+    MeshoptDecoder = mods[3].MeshoptDecoder;
+    RoomEnvironmentCls = mods[4].RoomEnvironment;
+  }
+
+  function initRenderer(){
+    if (renderer) return;
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.setClearColor(0x000000, 0);
+    scene = new THREE.Scene();
+    pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironmentCls(), 0.04).texture;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.85;
+    scene.add(new THREE.HemisphereLight(0xfff3df, 0x6b4a3a, 1.15));
+    const key = new THREE.DirectionalLight(0xfff1dd, 2.4); key.position.set(2.2, 3.2, 2.6); scene.add(key);
+    const rim = new THREE.DirectionalLight(0xffd0b8, 1.1); rim.position.set(-2.4, 1.8, -2.0); scene.add(rim);
+    camera = new THREE.PerspectiveCamera(32, 1, 0.05, 50);
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      ready = false; loading = false;
+      setState('error');
+      fallback.hidden = false;
+      fallbackText.textContent = '3D 渲染上下文丢失了，点下面重新加载试试。';
+      stopLoop();
+    }, false);
+  }
+
+  function placeCamera(theta, phi, radius, tg){
+    const t = tg || (controls ? controls.target : targetVec) || { x: -0.03, y: 0.4, z: 0.05 };
+    camera.position.set(
+      t.x + radius * Math.sin(phi) * Math.sin(theta),
+      t.y + radius * Math.cos(phi),
+      t.z + radius * Math.sin(phi) * Math.cos(theta)
+    );
+    camera.lookAt(t.x, t.y, t.z);
+  }
+
+  function currentSpherical(){
+    if (!controls || !camera) return { theta: 0.28, phi: 1.27, radius: 2.02 };
+    const off = camera.position.clone().sub(controls.target);
+    const sph = new THREE.Spherical().setFromVector3(off);
+    return { theta: sph.theta, phi: sph.phi, radius: sph.radius };
+  }
+
+  function resize(){
+    if (!renderer || !camera) return;
+    const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
+    if (lastSize.w === w && lastSize.h === h) return;
+    lastSize = { w, h };
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderOnce();
+  }
+
+  function renderOnce(){
+    if (!renderer || !camera || !ready) return;
+    if (controls) controls.update();
+    renderer.render(scene, camera);
+  }
+
+  function startLoop(){
+    if (rafStarted || !renderer) return;
+    rafStarted = true;
+    renderer.setAnimationLoop(frame);
+  }
+  function stopLoop(){
+    if (!rafStarted || !renderer) return;
+    rafStarted = false;
+    renderer.setAnimationLoop(null);
+  }
+  function frame(now){
+    if (!visible || document.hidden) return;
+    if (camAnim){
+      const t = Math.min(1, (now - camAnim.t0) / camAnim.dur);
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      const s = camAnim.from, d = camAnim.to;
+      placeCamera(s.theta + (d.theta - s.theta) * e, s.phi + (d.phi - s.phi) * e, s.radius + (d.radius - s.radius) * e, controls.target);
+      if (t >= 1){
+        camAnim = null;
+        controls.enabled = true;
+        controls.autoRotate = autoOn && ready;
+        controls.update();
+      }
+    }
+    if (controls && !camAnim) controls.update();
+    renderer.render(scene, camera);
+  }
+
+  function flyTo(view, dur){
+    if (!controls || !ready || !camera) return;
+    const from = currentSpherical();
+    let delta = view.theta - from.theta;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    camAnim = {
+      t0: performance.now(),
+      dur: reduce ? 1 : (dur || 650),
+      from: from,
+      to: { theta: from.theta + delta, phi: view.phi, radius: view.radius }
+    };
+    controls.enabled = false;
+    controls.autoRotate = false;
+  }
+  function cancelCamAnim(){
+    if (!camAnim) return;
+    camAnim = null;
+    if (controls){ controls.enabled = true; controls.autoRotate = autoOn && ready; controls.update(); }
+  }
+  function zoomBy(factor){
+    if (!controls || !ready) return;
+    const s = currentSpherical();
+    const radius = clamp(s.radius * factor, controls.minDistance, controls.maxDistance);
+    flyTo({ theta: s.theta, phi: s.phi, radius: radius }, 260);
+    clearViews();
+  }
+  function resetView(){
+    if (!ready || !controls) return;
+    setAuto(!reduce);
+    markView('front');
+    flyTo(VIEWS.front, 720);
+  }
+
+  function createControls(){
+    if (controls) return;
+    controls = new OrbitControlsCls(camera, canvas);
+    controls.target.set(-0.03, 0.40, 0.05);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.075;
+    controls.enablePan = false;
+    controls.enableZoom = !finePointer;
+    controls.rotateSpeed = 0.72;
+    controls.zoomSpeed = 0.8;
+    controls.autoRotateSpeed = 1.25;
+    controls.minDistance = 1.12;
+    controls.maxDistance = 3.25;
+    controls.minPolarAngle = 0.42;
+    controls.maxPolarAngle = 1.62;
+    controls.autoRotate = autoOn && !reduce;
+    controls.addEventListener('start', () => {
+      if (camAnim) cancelCamAnim();
+      if (autoOn) setAuto(false);
+      clearViews();
+    });
+    canvas.addEventListener('pointerdown', () => { if (camAnim) cancelCamAnim(); }, true);
+    placeCamera(VIEWS.front.theta, VIEWS.front.phi, VIEWS.front.radius, controls.target);
+    controls.update();
+    updateAutoUI();
+  }
+
+  function disposeObject(obj){
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.geometry) o.geometry.dispose();
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      mats.forEach((m) => {
+        if (!m) return;
+        ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'].forEach((k) => {
+          if (m[k] && m[k].dispose) m[k].dispose();
+        });
+        m.dispose();
+      });
+    });
+  }
+
+  function fail(err){
+    loading = false; ready = false; booted = false;
+    setState('error');
+    fallback.hidden = false;
+    fallbackText.textContent = '3D 预览这次没加载出来，先看静态海报。点下面重新试一次。';
+    stopLoop();
+    console.warn('[Lambee 3D]', err);
+  }
+
+  function onProgress(ev){
+    if (!ev) return;
+    if (ev.lengthComputable && ev.total){
+      setLoadingText('小羊正在上色… ' + Math.min(99, Math.round(ev.loaded / ev.total * 100)) + '%');
+    } else if (ev.loaded){
+      setLoadingText('小羊正在上色… ' + (ev.loaded / 1048576).toFixed(1) + ' MB');
+    }
+  }
+
+  function buildShadow(box, center){
+    const cvs = document.createElement('canvas'); cvs.width = cvs.height = 256;
+    const ctx = cvs.getContext('2d');
+    const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 128);
+    g.addColorStop(0, 'rgba(42,32,25,.28)');
+    g.addColorStop(.55, 'rgba(42,32,25,.11)');
+    g.addColorStop(1, 'rgba(42,32,25,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
+    const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cvs), transparent: true, depthWrite: false });
+    shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.05), mat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(center.x, box.min.y - 0.003, center.z);
+    scene.add(shadow);
+  }
+
+  function loadModel(){
+    if (loading) return;
+    loading = true; ready = false;
+    fallback.hidden = true;
+    setState('loading');
+    setLoadingText('小羊正在上色…');
+    updateAutoUI();
+    const loader = new GLTFLoaderCls();
+    loader.setMeshoptDecoder(MeshoptDecoder);
+    loader.load('./models/lambee-3d.glb', (gltf) => {
+      try {
+        if (model){ scene.remove(model); disposeObject(model); model = null; }
+        if (shadow){ scene.remove(shadow); shadow.geometry.dispose(); shadow.material.map.dispose(); shadow.material.dispose(); shadow = null; }
+        model = gltf.scene;
+        scene.add(model);
+        model.traverse((o) => {
+          if (!o.isMesh) return;
+          o.frustumCulled = true;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          mats.forEach((m) => { if (m) m.envMapIntensity = 1.0; });
+        });
+        const box = new THREE.Box3().setFromObject(model);
+        const center = box.getCenter(new THREE.Vector3());
+        targetVec = center.clone();
+        buildShadow(box, center);
+        controls.target.copy(targetVec);
+        placeCamera(VIEWS.front.theta, VIEWS.front.phi, VIEWS.front.radius, targetVec);
+        controls.enabled = true;
+        loading = false; ready = true;
+        setState('ready');
+        markView('front');
+        updateAutoUI();
+        resize();
+        renderOnce();
+        if (visible) startLoop();
+      } catch (err) { fail(err); }
+    }, onProgress, (err) => fail(err));
+  }
+
+  async function boot(){
+    if (booted || loading) return;
+    booted = true;
+    setState('loading');
+    setLoadingText('小羊正在上色…');
+    try {
+      await loadThree();
+      initRenderer();
+      createControls();
+      loadModel();
+    } catch (err) { fail(err); }
+  }
+
+  /* 交互 */
+  autoBtn.addEventListener('click', () => {
+    if (camAnim) cancelCamAnim();
+    setAuto(!autoOn);
+    if (autoOn) clearViews();
+  });
+  resetBtn.addEventListener('click', resetView);
+  zoomInBtn.addEventListener('click', () => zoomBy(0.86));
+  zoomOutBtn.addEventListener('click', () => zoomBy(1.16));
+  viewBtns.forEach((b) => b.addEventListener('click', () => {
+    const v = VIEWS[b.dataset.view];
+    if (!v || !ready) return;
+    setAuto(false);
+    markView(b.dataset.view);
+    flyTo(v, 720);
+  }));
+  retryBtn.addEventListener('click', () => {
+    booted = false;
+    fallback.hidden = true;
+    setState('idle');
+    boot();
+  });
+  canvas.addEventListener('dblclick', resetView);
+  canvas.addEventListener('wheel', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    e.preventDefault();
+    if (!ready) return;
+    zoomBy(Math.exp(e.deltaY * 0.0012));
+  }, { passive: false });
+  canvas.addEventListener('keydown', (e) => {
+    if (!ready || !controls) return;
+    const k = e.key;
+    const handled = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '_', 'r', 'R', ' '].includes(k);
+    if (!handled) return;
+    e.preventDefault();
+    if (k === ' '){ setAuto(!autoOn); return; }
+    if (k === 'r' || k === 'R'){ resetView(); return; }
+    if (k === '+' || k === '='){ zoomBy(0.86); return; }
+    if (k === '-' || k === '_'){ zoomBy(1.16); return; }
+    const s = currentSpherical();
+    let theta = s.theta, phi = s.phi;
+    if (k === 'ArrowLeft') theta -= 0.16;
+    if (k === 'ArrowRight') theta += 0.16;
+    if (k === 'ArrowUp') phi = clamp(phi - 0.12, controls.minPolarAngle, controls.maxPolarAngle);
+    if (k === 'ArrowDown') phi = clamp(phi + 0.12, controls.minPolarAngle, controls.maxPolarAngle);
+    setAuto(false);
+    flyTo({ theta: theta, phi: phi, radius: s.radius }, 200);
+    clearViews();
+  });
+  fullBtn.addEventListener('click', () => {
+    if (document.fullscreenElement === stage){
+      if (document.exitFullscreen) document.exitFullscreen();
+    } else if (stage.requestFullscreen){
+      stage.requestFullscreen().catch(() => {});
+    }
+  });
+  document.addEventListener('fullscreenchange', () => {
+    const on = document.fullscreenElement === stage;
+    fullBtn.setAttribute('aria-label', on ? '退出全屏' : '全屏查看');
+    fullBtn.setAttribute('title', on ? '退出全屏' : '全屏查看');
+    fullBtn.innerHTML = on
+      ? '<svg class="lb-svg"><use href="#lb-i-close"/></svg>'
+      : '<svg class="lb-svg"><use href="#lb-i-expand"/></svg>';
+    setTimeout(resize, 80);
+  });
+
+  if ('ResizeObserver' in window){
+    new ResizeObserver(() => resize()).observe(stage);
+  } else {
+    window.addEventListener('resize', resize);
+  }
+  new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      visible = en.isIntersecting;
+      if (visible){
+        if (!booted && !loading) boot();
+        if (ready) startLoop();
+      } else {
+        stopLoop();
+      }
+    });
+  }, { rootMargin: '260px 0px', threshold: 0.01 }).observe(stage);
+
+  updateAutoUI();
 })();
 </script>
 </body></html>
